@@ -37,15 +37,24 @@ export function createAccessGroupSync({ db, group, groupId, now = () => Math.flo
   progress.sent = true;
   await group.replace(list);
  }
+ // Notes, from the record itself, every approved address on file that `present` lacks,
+ // other than the one this operation was asked to remove. Never from memory held by one
+ // request, so an interrupted removal cannot lose the requirement for a new approval.
+ const noteLost = (holder, requested, present) => db.prepare(`INSERT OR IGNORE INTO access_group_dropped(group_id,email,holder,at)
+   SELECT g.group_id,g.email,?,? FROM access_group_members g WHERE g.group_id=? AND g.email<>?
+   AND g.email NOT IN (SELECT value FROM json_each(?))
+   AND EXISTS(SELECT 1 FROM members m WHERE m.recipient=g.email AND m.role='member' AND m.status IN ('pending','active'))
+   AND EXISTS(SELECT 1 FROM access_group_state WHERE group_id=? AND holder=?)`)
+  .bind(holder, now(), groupId, requested, JSON.stringify(present), groupId, holder);
  // Records a confirmed list while this holder owns the lock. Releases the lock only if
  // everyone on the list is still approved; returns false when it did not.
- async function commit(holder, action, email, result, list, lost = []) {
+ async function commit(holder, action, email, result, list) {
   const owns = 'EXISTS(SELECT 1 FROM access_group_state WHERE group_id=? AND holder=?)';
   const step = crypto.randomUUID(), text = JSON.stringify(list);
   await db.batch([
+   noteLost(holder, email, list),
    db.prepare(`DELETE FROM access_group_members WHERE group_id=? AND ${owns}`).bind(groupId, groupId, holder),
    ...list.filter(e => e !== sentinel).map(e => db.prepare(`INSERT INTO access_group_members(group_id,email) SELECT ?,? WHERE ${owns}`).bind(groupId, e, groupId, holder)),
-   ...lost.map(e => db.prepare(`INSERT INTO access_group_dropped(group_id,email,holder,at) SELECT ?,?,?,? WHERE ${owns}`).bind(groupId, e, holder, now(), groupId, holder)),
    db.prepare(`INSERT INTO access_group_log(group_id,holder,step,action,email,result,at) SELECT ?,?,?,?,?,?,? WHERE ${owns}`)
     .bind(groupId, holder, step, action, email, result, now(), groupId, holder),
    db.prepare(`${IDLE} AND NOT ${STALE}`).bind(groupId, holder, text, sentinel),
@@ -56,7 +65,7 @@ export function createAccessGroupSync({ db, group, groupId, now = () => Math.flo
  const approvedOnly = async list => { const ok = await eligible(); return list.filter(e => e === sentinel || ok.has(e)); };
  // Writes and records until the list on file contains only approved members. A change
  // of approval mid-way leads to a smaller list; only the first add may not shrink.
- async function converge(holder, { action, email, list, result, lost = [], progress }) {
+ async function converge(holder, { action, email, list, result, progress }) {
   for (let attempt = 0; attempt < 4; attempt++) {
    try { await write(holder, list, progress); }
    catch (error) {
@@ -64,8 +73,8 @@ export function createAccessGroupSync({ db, group, groupId, now = () => Math.flo
     list = await approvedOnly(list);
     continue;
    }
-   if (await commit(holder, action, email, result, list, lost)) return list;
-   lost = []; action = 'remove'; result = 'removed';
+   if (await commit(holder, action, email, result, list)) return list;
+   action = 'remove'; result = 'removed';
    list = await approvedOnly(list);
   }
   fail('approvals-changing', 'unknown');
@@ -128,15 +137,17 @@ export function createAccessGroupSync({ db, group, groupId, now = () => Math.flo
   const progress = { sent: false };
   try {
    if (await isOwner(email)) fail('recipient');
-   const ok = await eligible(), mine = await recorded(), actual = await group.members();
-   const list = [sentinel, ...actual.filter(e => e !== sentinel && e !== email && mine.includes(e) && ok.has(e))];
-   // Approved and on file, but Cloudflare no longer lists them: dropped, and reported.
-   const lost = mine.filter(e => e !== email && ok.has(e) && !actual.includes(e));
+   const actual = await group.members();
+   // Stored before anything else is written: approved, on file, but Cloudflare no longer
+   // lists them. They stay off until the Owner separately approves a new grant.
+   await noteLost(holder, email, actual).run();
+   const ok = await eligible(), mine = await recorded(), held = new Set((await dropped()).map(d => d.email));
+   const list = [sentinel, ...actual.filter(e => e !== sentinel && e !== email && mine.includes(e) && ok.has(e) && !held.has(e))];
    const changed = mine.includes(email) || actual.includes(email) || !sameSet(actual, list);
-   const change = { action: 'remove', email, list, result: 'removed', lost, progress };
+   const change = { action: 'remove', email, list, result: 'removed', progress };
    if (!sameSet(actual, list)) await converge(holder, change);
    else if (changed || !sameSet(list, [sentinel, ...mine])) {
-    if (!await commit(holder, 'remove', email, 'removed', list, lost)) await converge(holder, { ...change, list: await approvedOnly(list), lost: [] });
+    if (!await commit(holder, 'remove', email, 'removed', list)) await converge(holder, { ...change, list: await approvedOnly(list) });
    } else await release(holder);
    return changed ? 'removed' : 'unchanged';
   } catch (error) {
@@ -213,8 +224,8 @@ export function createAccessGroupSync({ db, group, groupId, now = () => Math.flo
     if (!row.writing) {
      if (sameSet(actual, [sentinel, ...await recorded()])) { await release(holder); return { status: 'idle', applied: false }; }
     } else {
-     const list = JSON.parse(row.target), ok = await eligible();
-     if (sameSet(actual, list) && list.every(e => e === sentinel || ok.has(e))
+     const list = JSON.parse(row.target), ok = await eligible(), held = new Set((await dropped()).map(d => d.email));
+     if (sameSet(actual, list) && list.every(e => e === sentinel || (ok.has(e) && !held.has(e)))
       && await commit(holder, row.action, row.email, 'reconciled-applied', list)) return { status: 'idle', applied: true };
     }
     // A write may still be on its way. Elapsed time and a single read prove nothing.

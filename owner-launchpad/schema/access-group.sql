@@ -49,6 +49,8 @@ CREATE TABLE access_group_dropped (
  at INTEGER NOT NULL,
  cleared_at INTEGER
 ) STRICT;
+-- One open review per address, however many times the loss is noticed.
+CREATE UNIQUE INDEX access_group_dropped_open ON access_group_dropped(group_id,email) WHERE cleared_at IS NULL;
 -- Changes whenever approvals or group records change, so a status read can tell
 -- whether it saw one consistent picture.
 CREATE TABLE access_revision (id INTEGER PRIMARY KEY CHECK(id=1), n INTEGER NOT NULL) STRICT;

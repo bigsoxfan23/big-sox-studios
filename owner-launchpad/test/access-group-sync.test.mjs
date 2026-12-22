@@ -440,6 +440,74 @@ test('a member lost by a removal is reported and not re-added without approval',
  assert.equal((await t.sync.status()).state, 'clean');
 });
 
+// Independent review, fifth head: a removal interrupted and then reconciled forgot the loss.
+for (const landed of [true, false]) test(`an interrupted removal keeps the lost member's review (write ${landed ? 'landed' : 'never landed'})`, async () => {
+ const t = await setup();
+ await t.sync.add(A); await t.sync.add(B); await t.sync.add('m0@example.invalid');
+ t.cloud.emails = [sentinel, A, 'm0@example.invalid'];
+ t.cloud.mode = 'lost';
+ await assert.rejects(t.sync.remove(A), { outcome: 'unknown' });
+ t.cloud.mode = 'ok';
+ if (landed) t.cloud.emails = t.cloud.late;
+ await t.isolate().reconcile();
+ if (!landed) await t.isolate().recover(t.row().holder);
+ assert.deepEqual((await t.sync.status()).dropped.map(d => d.email), [B]);
+ assert.ok(!listed(t.cloud).includes(B));
+ await assert.rejects(t.sync.add(B), { code: /regrant-not-approved|unsettled|drift/ });
+ assert.ok(!listed(t.cloud).includes(B));
+});
+
+// Interrupt a removal at every D1 statement, batch and provider call, then recover by
+// each available route. The member Cloudflare lost is never re-added without approval.
+test('no interruption or recovery route loses the separate approval requirement', async () => {
+ const C = 'm0@example.invalid';
+ const prepare = async () => { const t = await setup(); await t.sync.add(A); await t.sync.add(B); await t.sync.add(C); t.cloud.emails = [sentinel, A, C]; return t; };
+ const faults = [];
+ for (let step = 0; step < 40; step++) faults.push({ step });
+ for (const landed of [true, false]) faults.push({ put: landed }, { put: landed, reappears: true });
+ let interrupted = 0;
+ for (const fault of faults) for (const route of ['reconcile', 'remove', 'recover']) {
+  const t = await prepare();
+  let hit = false;
+  if (fault.step !== undefined) { t.fault.step = fault.step; t.fault.hit = () => { hit = true; }; }
+  else { hit = true; t.cloud.mode = 'lost'; }
+  await t.sync.remove(A).catch(() => {});
+  t.fault.step = null; t.cloud.mode = 'ok';
+  if (!hit) continue;
+  interrupted++;
+  if (fault.put) t.cloud.emails = t.cloud.late;
+  // The loss was already stored, even if Cloudflare lists the address again.
+  if (fault.reappears) t.cloud.emails = [...t.cloud.emails, B];
+  const where = `${JSON.stringify(fault)} ${route}`;
+  t.clock.at += 300;
+  if (route === 'reconcile') await t.sync.reconcile().catch(() => {});
+  if (route === 'recover' && t.row().status !== 'idle') await t.sync.recover(t.row().holder).catch(() => {});
+  if (route === 'remove' || t.row().status !== 'idle') await t.sync.remove(C).catch(() => {});
+  const view = await t.sync.status();
+  const onFile = t.lite.prepare('SELECT email FROM access_group_members').all().map(r => r.email);
+  const flagged = view.dropped.some(d => d.email === B);
+  // Either the review is open, or nothing was recorded yet and the loss still shows.
+  assert.ok(flagged || (onFile.includes(B) && !listed(t.cloud).includes(B) && view.state !== 'clean'), where);
+  await t.sync.add(B).then(result => assert.fail(`${where}: ${result}`), () => {});
+ }
+ assert.ok(interrupted > 40, String(interrupted));
+});
+test('a lost member is noted once, and approval clears it', async () => {
+ const t = await setup();
+ await t.sync.add(A); await t.sync.add(B);
+ t.cloud.emails = [sentinel, A];
+ t.cloud.mode = 'lost';
+ await assert.rejects(t.sync.remove(A), { outcome: 'unknown' });
+ t.cloud.mode = 'ok';
+ await t.sync.remove(A);
+ assert.equal(t.lite.prepare('SELECT count(*) AS n FROM access_group_dropped').get().n, 1);
+ t.clock.at += 300;
+ await t.sync.settle((await t.sync.status()).unsettled[0].op);
+ await t.sync.approveRegrant(B);
+ assert.equal(await t.sync.add(B), 'added');
+ assert.equal((await t.sync.status()).state, 'clean');
+});
+
 test('actual workerd/D1: the lock, guarded batch and RETURNING behave the same', async () => {
  const { Miniflare, NoOpLog, convertV4MiniflareOptions } = await import('miniflare');
  const mf = new Miniflare(convertV4MiniflareOptions({ log: new NoOpLog(), name: 'access-group', compatibilityDate: '2026-10-14', modules: true,
