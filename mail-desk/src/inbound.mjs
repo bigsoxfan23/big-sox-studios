@@ -43,7 +43,7 @@ async function readRaw(message) {
  } catch { await reader.cancel().catch(() => {}); throw Error('invalid_raw'); }
  finally { reader.releaseLock(); }
 }
-// Pinned postal-mime 4.0.6 internal collection hook: decode only inline plain text.
+// Pinned postal-mime 4.0.11 internal collection hook: decode only inline plain text.
 // Its default collector synthesizes HTML/text alternatives and extracts attachments.
 // Keep this hook covered by fixtures before changing the exact dependency version.
 class PlainTextMime extends PostalMime {
