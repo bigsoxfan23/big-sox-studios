@@ -17,7 +17,7 @@ function cloudflare(){
   if(cloud.mode==='down')throw Error('down');
   if(cloud.mode==='redirect')return new Response(null,{status:302,headers:{Location:'https://evil.example.test/'}});
   if(request.method==='PUT'){cloud.puts++;const next=(await request.json()).include.map(r=>r.email.email);if(cloud.mode==='lost'){cloud.late=next;throw Error('timeout');}cloud.emails=next;}
-  return Response.json({success:true,result:{id:group,name:'g',is_default:false,exclude:[],require:[],include:cloud.emails.map(email=>({email:{email}}))}});};
+  return Response.json({success:true,result:{id:group,uid:group,name:'g',created_at:'2026-12-22T21:40:11Z',updated_at:'2026-12-22T21:40:11Z',exclude:[],require:[],include:cloud.emails.map(email=>({email:{email}}))}});};
  return cloud;
 }
 async function fixture(t){

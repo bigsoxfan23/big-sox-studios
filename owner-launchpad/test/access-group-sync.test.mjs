@@ -47,7 +47,7 @@ async function setup({ initialized = true } = {}) {
    if (cloud.mode === 'lost') { cloud.late = next; throw new Error('timeout'); }
    cloud.emails = next;
   }
-  return Response.json({ success: true, result: { id: groupId, name: 'g', is_default: false, exclude: [], require: [],
+  return Response.json({ success: true, result: { id: groupId, uid: groupId, name: 'g', created_at: '2026-12-22T21:40:11Z', updated_at: '2026-12-22T21:40:11Z', exclude: [], require: [],
    include: cloud.emails.map(email => ({ email: { email } })) } });
  };
  const clock = { at: 1000 };

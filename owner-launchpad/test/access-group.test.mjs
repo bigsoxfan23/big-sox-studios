@@ -5,7 +5,7 @@ import { createAccessGroup, sentinel } from '../src/access-group.mjs';
 const accountId = 'a'.repeat(32), groupId = '11111111-2222-3333-4444-555555555555';
 const rule = email => ({ email: { email } });
 function fake({ group = {}, emails = [], put = 'ok' } = {}) {
- const state = { id: groupId, name: 'BSS members', is_default: false, include: [sentinel, ...emails].map(rule), exclude: [], require: [], ...group };
+ const state = { id: groupId, uid: groupId, name: 'BSS members', created_at: '2026-12-22T21:40:11Z', updated_at: '2026-12-22T21:40:11Z', include: [sentinel, ...emails].map(rule), exclude: [], require: [], ...group };
  const calls = [];
  const fetch = async (url, init) => {
   calls.push({ url, ...init });
@@ -47,7 +47,7 @@ test('refuses a missing, ambiguous or wider group shape', async () => {
   { include: [good, { email: { email: 'a@example.invalid', extra: 1 } }] }, { include: [good, { email: { email: 'a@example.invalid' }, everyone: {} }] },
   { include: [good, { email: 'a@example.invalid' }] }, { include: [good, rule('a..b@example.invalid')] }, { include: [good, null] },
   { exclude: [rule('a@example.invalid')] }, { require: [{ everyone: {} }] }, { exclude: undefined }, { require: undefined },
-  { exclude: {} }, { is_default: undefined }, { is_default: true }, { is_default: 'false' }, { is_default: [] },
+  { exclude: {} }, { is_default: null }, { is_default: true }, { is_default: 'false' }, { is_default: [] },
   { name: 'other' }, { id: 'other' }, { include: [rule('a@example.invalid')] }, { include: [good, rule('owner@example.invalid')] },
   { include: [good, good] },
  ]) {
@@ -67,4 +67,13 @@ test('rejects incomplete configuration', () => {
  const base = { accountId, groupId, groupName: 'x', token: 't'.repeat(40), ownerEmail: 'owner@example.invalid' };
  for (const bad of [{ token: '' }, { ownerEmail: 'Owner@example.invalid' }, { protectedEmails: ['x'] }, { groupId: '-'.repeat(36) }])
   assert.throws(() => createAccessGroup({ ...base, ...bad }), { code: 'configuration' });
+});
+
+test('accepts the answer Cloudflare really gives, and an explicit false', async () => {
+ // Recorded from the live API on 2026-12-22: an ordinary group has no is_default field.
+ const live = { id: groupId, name: 'BSS members', uid: groupId, include: [{ email: { email: 'nobody@bss-access.invalid' } }], require: [], exclude: [], created_at: '2026-12-22T21:40:11Z', updated_at: '2026-12-22T21:40:11Z' };
+ for (const result of [live, { ...live, is_default: false }]) {
+  const group = createAccessGroup({ accountId, groupId, groupName: 'BSS members', token: 't'.repeat(40), ownerEmail: 'owner@example.invalid', fetch: async () => Response.json({ success: true, errors: [], messages: [], result }) });
+  assert.deepEqual(await group.members(), [sentinel]);
+ }
 });

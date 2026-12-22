@@ -39,11 +39,13 @@ export function createAccessGroup({ accountId, groupId, groupName, token, ownerE
   if (!response.ok || data?.success !== true) throw new Error('provider');
   return data.result;
  }
- // Fails closed on any missing, extra-typed or wider-than-email shape.
+ // Fails closed on any missing, extra-typed or wider-than-email shape. One exception:
+ // Cloudflare's live answer leaves is_default out for an ordinary group, although its API
+ // reference lists it (recorded 2026-12-22). Present, it must be exactly false.
  async function read(outcome) {
   let group;
   try { group = await call('GET'); } catch { fail('read-failed', outcome); }
-  if (!group || group.id !== groupId || group.name !== groupName || group.is_default !== false
+  if (!group || group.id !== groupId || group.name !== groupName || ('is_default' in group && group.is_default !== false)
    || !Array.isArray(group.include) || !Array.isArray(group.exclude) || group.exclude.length
    || !Array.isArray(group.require) || group.require.length) fail('unexpected-group', outcome);
   const emails = group.include.map(rule => {
