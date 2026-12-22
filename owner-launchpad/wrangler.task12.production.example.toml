@@ -14,6 +14,7 @@ keep_vars = true
 ACCESS_ISSUER = "https://old-hill-995d.cloudflareaccess.com"
 ACCESS_AUDIENCE = "e558d6d6d467575e87242a666242f508dc6355e5d0f14f07bb9fa0a808e5b7c0"
 APP_ORIGIN = "https://owner.bigsoxstudios.com"
+JELLYFIN_ORIGIN = "https://jellyfin.bigsoxstudios.com"
 # Safe same-origin placeholder, not rendered as a live Mail Desk link.
 MAIL_DESK_URL = "https://owner.bigsoxstudios.com/"
 # Release only AFTER the new Members D1, hold triggers, and Owner/Members

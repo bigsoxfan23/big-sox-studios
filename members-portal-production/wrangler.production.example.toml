@@ -18,6 +18,8 @@ APPROVED_REQUESTS_ID = "21e13fa1-0ab3-4573-8d20-983c847ba0e9"
 APPROVED_MEMBER_DB_ID = "613c9c18-69f9-4cf4-b7b1-afb0de49bd6d"
 BOOTSTRAP_DATABASE_ID = "613c9c18-69f9-4cf4-b7b1-afb0de49bd6d"
 OTP_CUSTOM_HOSTS = ["members.bigsoxstudios.com"]
+# Required whenever any Member holds a Jellyfin grant; without it the dashboard denies access.
+JELLYFIN_ORIGIN = "https://jellyfin.bigsoxstudios.com"
 # Change this ONLY AFTER independent review of the exact runtime/bindings.
 PORTAL_PRODUCTION_MODE = "disabled-before-verified-release"
 PORTAL_APPROVED_OTP_ASSEMBLY = "reviewed-production-12"
