@@ -71,6 +71,61 @@ test('unreadable or redirected Cloudflare and missing settings never look health
  f.cloud.mode='ok';delete f.env.ACCESS_GROUP_TOKEN;assert.equal((await f.request(PATH)).status,409);
 });
 
+// Independent review, PR88: the Owner's sign-in could end between the first check and the change.
+// Ends it at every database and Cloudflare call of each action in turn.
+test('a sign-in that ends part-way never starts a change',async t=>{
+ const B='someone@example.test',owned=f=>[...f.cloud.emails].sort().join()+JSON.stringify(f.portal.prepare('SELECT email FROM access_group_members ORDER BY email').all())+JSON.stringify(f.portal.prepare('SELECT email,cleared_at FROM access_group_dropped').all())+JSON.stringify(f.portal.prepare('SELECT status FROM members ORDER BY id').all());
+ const lost=async f=>{await f.act('initialize');f.cloud.mode='lost';await f.act('add',f.email);f.cloud.mode='ok';};
+ const operations={
+  initialize:{before:async()=>{},target:()=>'-'},
+  add:{before:f=>f.act('initialize'),target:f=>f.email},
+  remove:{before:async f=>{await f.act('initialize');await f.act('add',f.email);},target:f=>f.email},
+  regrant:{before:async f=>{await f.act('initialize');await f.act('add',f.email);f.cloud.emails=[sentinel];await f.act('remove',B);},target:f=>f.email},
+  reconcile:{before:async f=>{await lost(f);f.cloud.emails=f.cloud.late;},target:()=>'-'},
+  recover:{before:async f=>{await lost(f);f.cloud.emails=f.cloud.late;},target:f=>f.portal.prepare('SELECT holder FROM access_group_state').get().holder},
+  settle:{before:async f=>{await lost(f);await f.act('recover',f.portal.prepare('SELECT holder FROM access_group_state').get().holder);f.portal.exec('UPDATE access_group_unsettled SET at=at-301');},target:f=>f.portal.prepare('SELECT op FROM access_group_unsettled').get().op},
+  'remove member':{before:async f=>{await f.act('initialize');await f.act('add',f.email);},path:f=>`/membership/members/${f.member.id}/remove`,fields:f=>({member:f.member.id,confirm:'yes'})},
+ };
+ const realNow=Date.now;t.after(()=>{Date.now=realNow;});let refused=0;
+ for(const [name,op] of Object.entries(operations))for(let step=0;;step++){
+  Date.now=realNow;const f=await fixture(t);await op.before(f);
+  const path=op.path?.(f)??PATH,form=await f.form(path),fields=op.fields?.(f)??{action:name,target:op.target(f),confirm:'yes'};
+  const before=owned(f),puts=f.cloud.puts,db=f.env.PORTAL_DB,fetch=globalThis.fetch;let left=step,ended=false,putsAtEnd=0;
+  const tick=()=>{if(!ended&&left--===0){ended=true;putsAtEnd=f.cloud.puts;Date.now=()=>realNow()+3600000;}};
+  const wrap=s=>({s,bind:(...a)=>wrap(s.bind(...a)),first:async()=>{const r=await s.first();tick();return r;},all:async()=>{const r=await s.all();tick();return r;},run:async()=>{const r=await s.run();tick();return r;}});
+  f.env.PORTAL_DB={prepare:q=>wrap(db.prepare(q)),batch:async list=>{const r=await db.batch(list.map(x=>x.s));tick();return r;}};
+  globalThis.fetch=async(...a)=>{const r=await fetch(...a);tick();return r;};
+  const r=await f.post(path,form,fields),where=`${name} step ${step} ${r.status}`;
+  Date.now=realNow;f.env.PORTAL_DB=db;globalThis.fetch=fetch;
+  if(!ended)break;
+  const provisioned=await f.has();
+  if(r.status!==200){refused++;assert.equal(f.cloud.puts,puts,where);assert.equal(owned(f),before,where);}
+  // Giving access: no first write may leave after the sign-in ended.
+  if(name==='add'&&f.cloud.puts>puts)assert.ok(putsAtEnd>puts,where);
+  if(name==='add'&&r.status!==200)assert.equal(provisioned,false,where);
+  // The membership itself is revoked first; a late end leaves a warning, never access.
+  if(name==='remove member'&&r.status===200){assert.equal(provisioned,false,where);assert.match(await r.text(),/removed from Cloudflare too|still needs attention/,where);}
+  // Whatever happened, the Owner can sign in again and finish.
+  assert.equal((await f.request(PATH)).status,200,where);
+ }
+ assert.ok(refused>30,String(refused));
+});
+test('an expired or unusable deadline and a deactivated Owner are refused before anything starts',async t=>{
+ const {portalAccessRoute}=await import('../src/portal-access-route.mjs'),at=Math.floor(Date.now()/1000),realNow=Date.now;t.after(()=>{Date.now=realNow;});
+ // The last step before a change is the CSRF check, so `then` runs just after it.
+ const run=async(expiresAt,then=()=>{})=>{
+  const f=await fixture(t);await f.act('initialize');let calls=0;const fetch=globalThis.fetch;globalThis.fetch=(...a)=>{calls++;return fetch(...a);};
+  const request=new Request(f.env.APP_ORIGIN+PATH,{method:'POST',headers:{Origin:f.env.APP_ORIGIN,'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({csrf:'x',action:'add',target:f.email,confirm:'yes'})});
+  const r=await portalAccessRoute(request,f.env,{now:()=>Date.now(),expiresAt,respond:(status,body)=>new Response(body,{status}),issue:async()=>'x',check:async()=>then(f),css:'',cookie:'c'});Date.now=realNow;
+  return{status:r.status,calls,puts:f.cloud.puts,has:await f.has(),state:f.portal.prepare('SELECT status FROM access_group_state').get().status};
+ };
+ assert.deepEqual(await run(at+600),{status:200,calls:3,puts:1,has:true,state:'idle'}); // control: the same request works
+ const refused={status:409,calls:0,puts:0,has:false,state:'idle'};
+ for(const expiresAt of [at,at-1,undefined,NaN,'9999999999'])assert.deepEqual(await run(expiresAt),refused,String(expiresAt));
+ assert.deepEqual(await run(at+600,()=>{Date.now=()=>realNow()+601000;}),refused);
+ assert.deepEqual(await run(at+600,f=>f.portal.exec("UPDATE members SET status='revoked' WHERE id='owner'")),refused);
+});
+
 // The Node tests above cannot see Workers-only limits, such as fetch options it refuses.
 test('actual workerd: Owner page, group client, D1 and sign-in check work together',async()=>{
  const {Miniflare,NoOpLog,convertV4MiniflareOptions}=await import('miniflare');

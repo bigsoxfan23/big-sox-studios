@@ -12,7 +12,7 @@ export async function memberRemovalRoute(request,env,{now,respond,expiresAt,css}
   if(request.method==='POST'){
    const person=accessEnabled(env)?await env.PORTAL_DB.prepare('SELECT recipient FROM members WHERE id=?').bind(match[1]).first():null;
    await executeMemberRemoval(env.PORTAL_DB,request,owner.id,expiresAt,{appOrigin:env.APP_ORIGIN,expectedMemberId:match[1],now:()=>Math.floor(now()/1000)});
-   return render('Member removed',`<p>Website membership is now revoked. Existing sessions will be denied on their next request.</p>${person?`<p>${e(await removeAfterRevocation(env,person.recipient,now))}</p>`:''}<p>${e(manualJellyfinReminder)}</p><a href="/membership/members/">Back to Members</a>`,request,respond,css);
+   return render('Member removed',`<p>Website membership is now revoked. Existing sessions will be denied on their next request.</p>${person?`<p>${e(await removeAfterRevocation(env,person.recipient,now,expiresAt))}</p>`:''}<p>${e(manualJellyfinReminder)}</p><a href="/membership/members/">Back to Members</a>`,request,respond,css);
   }
   requireThat(['GET','HEAD'].includes(request.method),405);
   if(request.method==='HEAD')return respond(200,null);
