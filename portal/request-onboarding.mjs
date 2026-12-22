@@ -26,7 +26,42 @@ export function createRequestOnboarding({requestDb,memberDb,sourceDatabase,actor
   if(!row || row.request_revision>revision || row.recipient!==request.recipient || row.role!=='member' || row.status!=='pending') deny();
   return row;
  }
+ // Explicit, audited Owner entitlement. Audit first, then grant, both guarded by
+ // the same conditions so a retry adds neither. Revocation deletes the grant.
+ // A pending Member's grant confers nothing until first OTP sign-in activates it.
+ function grantStatements(requestId,revision,at) {
+  const eligible=`SELECT m.id FROM member_onboarding o JOIN members m ON m.id=o.member_id
+    WHERE o.source_database=? AND o.request_id=? AND o.revision=? AND o.jellyfin_ready_at IS NOT NULL
+    AND m.role='member' AND m.status IN ('pending','active')
+    AND NOT EXISTS(SELECT 1 FROM service_grants g WHERE g.member_id=m.id AND g.service='jellyfin')
+    AND NOT EXISTS(SELECT 1 FROM revocations WHERE member_id=m.id)
+    AND NOT EXISTS(SELECT 1 FROM member_approval_holds h WHERE h.source_database=o.source_database AND h.request_id=o.request_id)
+    AND EXISTS(SELECT 1 FROM members WHERE id=? AND role='owner' AND status='active')
+    AND unixepoch('now')<?`;
+  const args=[sourceDatabase,requestId,revision,actorId,expiresAt];
+  return [
+   query(`INSERT INTO audit_events(actor_id,member_id,action,at) SELECT ?,e.id,'jellyfin-access-granted',? FROM (${eligible}) e`,actorId,at,...args),
+   query(`INSERT INTO service_grants(member_id,service) SELECT e.id,'jellyfin' FROM (${eligible}) e`,...args)
+  ];
+ }
+ async function onboarded(requestId,revision) {
+  const request=await approved(requestId,revision);
+  const row=await query(`SELECT o.*,m.recipient,m.role,m.status,
+   EXISTS(SELECT 1 FROM service_grants g WHERE g.member_id=m.id AND g.service='jellyfin') AS jellyfin_granted,
+   EXISTS(SELECT 1 FROM welcome_intents w WHERE w.source_database=o.source_database AND w.request_id=o.request_id AND w.mode='live' AND w.state='accepted') AS welcome_accepted
+   FROM member_onboarding o JOIN members m ON m.id=o.member_id WHERE o.source_database=? AND o.request_id=?`,sourceDatabase,requestId).first();
+  if(!row || row.recipient!==request.recipient || row.role!=='member') deny();
+  return row;
+ }
  return {
+  onboarded,
+  async grantJellyfin(requestId,requestRevision) {
+   const current=await onboarded(requestId,requestRevision);
+   const at=now(); if(!safeTime(at) || at>=expiresAt) deny();
+   await memberDb.batch(grantStatements(requestId,current.revision,at));
+   const after=await onboarded(requestId,requestRevision);
+   if(!after.jellyfin_granted) deny(); return after;
+  },
   // Called ONLY by the verified Owner withdrawal path, before Requests D1
   // changes status. This durable, terminal hold serializes with the Member
   // admission batch in the SAME Members D1. Never revoke from a Member GET.

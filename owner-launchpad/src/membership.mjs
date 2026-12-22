@@ -1,4 +1,4 @@
-import {onboardingRoute,onboardingEnabled,withdrawalHoldRequired,onboardingApi} from './onboarding-route.mjs';
+import {onboardingRoute,onboardingEnabled,withdrawalHoldRequired,onboardingApi,sourceId} from './onboarding-route.mjs';
 import {welcomeRoute} from './welcome-route.mjs';
 import {welcomeLiveRoute} from './welcome-live-route.mjs';
 import {memberRemovalRoute} from './member-removal-route.mjs';
@@ -108,9 +108,20 @@ export async function membershipRoute(request, env, {now = () => Date.now(), res
   const selected = views[view];
   const cursor = params.get('before'); let time = Number.MAX_SAFE_INTEGER, id = 'z';
   if (params.has('before')) { requireThat(/^\d{13}\.[a-f0-9-]{36}$/.test(cursor)); const parts=cursor.split('.'); time=Number(parts[0]); id=parts[1]; }
+  // Member status lives in a different D1, so finished requests are passed in as one JSON list.
+  // Setting Up hides them; History keeps them reachable. Request rows are never changed.
+  let finished=[];
+  if(view!=='pending' && onboardingEnabled(env) && env.PORTAL_DB?.prepare) {
+   finished=(await env.PORTAL_DB.prepare(`SELECT o.request_id FROM member_onboarding o JOIN members m ON m.id=o.member_id
+    WHERE o.source_database=? AND m.status IN ('active','revoked')`).bind(sourceId(env)).all()).results.map(row=>row.request_id);
+  }
+  const [predicate,binds]=view==='invite-ready' ? [`${selected.predicate} AND id NOT IN (SELECT value FROM json_each(?))`,[...selected.statuses,JSON.stringify(finished)]]
+   : view==='history' ? [`(${selected.predicate} OR (status='approved' AND id IN (SELECT value FROM json_each(?))))`,[...selected.statuses,JSON.stringify(finished)]]
+   : [selected.predicate,selected.statuses];
+  const finishedIds=new Set(finished);
   const rows = await database.prepare(`SELECT id,name,email,reason,owner_note,status,revision,created_at,pii_cleared_at
-   FROM membership_requests WHERE ${selected.predicate} AND (created_at<? OR (created_at=? AND id<?)) ORDER BY created_at DESC,id DESC LIMIT 21`).bind(...selected.statuses,time,time,id).all();
-  const recentAudit = await database.prepare(`SELECT request_id,event,from_status,to_status,revision,occurred_at FROM audit_events WHERE request_id IN (SELECT id FROM membership_requests WHERE ${selected.predicate}) ORDER BY occurred_at DESC,id DESC LIMIT 20`).bind(...selected.statuses).all();
+   FROM membership_requests WHERE ${predicate} AND (created_at<? OR (created_at=? AND id<?)) ORDER BY created_at DESC,id DESC LIMIT 21`).bind(...binds,time,time,id).all();
+  const recentAudit = await database.prepare(`SELECT request_id,event,from_status,to_status,revision,occurred_at FROM audit_events WHERE request_id IN (SELECT id FROM membership_requests WHERE ${predicate}) ORDER BY occurred_at DESC,id DESC LIMIT 20`).bind(...binds).all();
   // Read-only reconciliation marker for approved Requests with immutable holds.
   const heldRequestIds=new Set();
   if(onboardingEnabled(env) && rows.results.some(row=>row.status==='approved')) {
@@ -119,10 +130,10 @@ export async function membershipRoute(request, env, {now = () => Date.now(), res
   }
   const auditHTML = recentAudit.results.map(event=>`<li>${e(event.request_id)} · ${e(new Date(event.occurred_at).toISOString())} · ${e(event.event)} · ${e(labels[event.from_status] || 'New request')} → ${e(labels[event.to_status])} · revision ${e(event.revision)}</li>`).join('');
   const token = await issue(request,env,now());
-  const items = rows.results.slice(0,20).map(row=>`<article><header><span class="initial" aria-hidden="true">${e((row.name || '?').trim().slice(0,1).toUpperCase())}</span><h2>${e(row.name || 'Details removed')}</h2><span class="status">${e(labels[row.status])}</span></header>
+  const items = rows.results.slice(0,20).map(row=>`<article><header><span class="initial" aria-hidden="true">${e((row.name || '?').trim().slice(0,1).toUpperCase())}</span><h2>${e(row.name || 'Details removed')}</h2><span class="status">${e(row.status==='approved' && finishedIds.has(row.id) ? 'Member setup finished' : labels[row.status])}</span></header>
    <p>${e(row.email)} <small>Submitted email · not yet verified</small></p><p>${e(row.reason)}</p><p>Received ${e(new Intl.DateTimeFormat('en-US',{dateStyle:'medium',timeZone:'America/Chicago'}).format(new Date(row.created_at)))}${row.status==='approved' && row.created_at<=now()-365*DAY ? ' · Annual owner review due' : ''}</p>
    ${row.status==='approved' && onboardingEnabled(env)?`<p><a href="${BASE}${e(row.id)}/setup">Continue member setup</a></p>`:''}
-   ${row.status==='approved' ? '<p>Membership approved. Manual Jellyfin setup and a welcome email are still separate steps. Approval alone does not activate website access.</p>' : ''}
+   ${row.status==='approved' && !finishedIds.has(row.id) ? '<p>Membership approved. Manual Jellyfin setup and a welcome email are still separate steps. Approval alone does not activate website access.</p>' : ''}
    ${heldRequestIds.has(row.id) ? '<p>Admission held after an interrupted withdrawal. This request remains approved. Reload and select Withdraw approval to finish the audited request transition. The original hold stays immutable; no Member is activated by this recovery.</p>' : ''}
    ${row.pii_cleared_at !== null ? '<p>Personal details cleared under retention policy.</p>' : `<details><summary>Review Request</summary><form method="post" action="${BASE}${e(row.id)}/decision">
    <input type="hidden" name="csrf" value="${e(token)}"><input type="hidden" name="revision" value="${row.revision}">
@@ -133,7 +144,7 @@ export async function membershipRoute(request, env, {now = () => Date.now(), res
   const last = rows.results[19];
   const next = rows.results.length>20 ? `<a href="${BASE}?view=${view}&amp;before=${last.created_at}.${e(last.id)}">Older requests →</a>` : '';
   const navigation = `<nav aria-label="Membership request views">${Object.entries(views).map(([key,value])=>`<a href="${viewURL(key)}"${key===view ? ' aria-current="page"' : ''}>${value.label}</a>`).join('')}</nav>`;
-  const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${selected.label} membership requests · Owner desk</title><style>${css}</style></head><body><main><a href="/">← Owner desk</a><h1>Membership Requests</h1><p>Review who’s interested in joining Big Sox Studios.</p><p>Application details are submitted by the visitor. Approving a request starts setup; it never sends email or grants access.</p><details><summary>Help with requests</summary><p>Newest first · 20 per page. Private notes are never sent to applicants. Closed decisions cannot be reopened. Withdrawing an approval does not remove an existing member account; manage that separately. Setup tracking and welcome sending are not connected yet.</p></details>${navigation}<h2>${selected.label}</h2>${items || `<p>${selected.empty}</p>`}${next}<details><summary>Recent private audit for this view (20 events)</summary><ul>${auditHTML || '<li>No events.</li>'}</ul></details></main></body></html>`;
+  const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${selected.label} membership requests · Owner desk</title><style>${css}</style></head><body><main><a href="/">← Owner desk</a><h1>Membership Requests</h1><p>Review who’s interested in joining Big Sox Studios.</p><p>Application details are submitted by the visitor. Approving a request starts setup; it never sends email or grants access.</p><details><summary>Help with requests</summary><p>Newest first · 20 per page. Private notes are never sent to applicants. Closed decisions cannot be reopened. Withdrawing an approval does not remove an existing member account; manage that separately. Finished members leave Setting Up and stay in History.</p></details>${navigation}<h2>${selected.label}</h2>${items || `<p>${selected.empty}</p>`}${next}<details><summary>Recent private audit for this view (20 events)</summary><ul>${auditHTML || '<li>No events.</li>'}</ul></details></main></body></html>`;
   const hash = btoa(String.fromCharCode(...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(css)))));
   return respond(200,html,{'Set-Cookie':`${COOKIE}=${token}; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age=900`,
    // Preserve same-origin form POST Origin in Safari without cross-site referrers.

@@ -23,8 +23,10 @@ const nonceFor=(env,csrf)=>hmac(env.MEMBERSHIP_CSRF_KEY,'welcome-live-receipt-cs
 
 // fetcher is injected in synthetic tests. The Worker never supplies credentials
 // or opt-in flags itself; provider actions require both independently set gates.
+const INVITEE_DAILY_CAP=3;
 export async function welcomeLiveRoute(request,env,{now,respond,expiresAt,issue,check,css,cookie,fetcher=fetch}) {
  const production=env.APP_ORIGIN==='https://owner.bigsoxstudios.com';
+ const invitees=production && env.PORTAL_WELCOME_SCOPE==='approved-invitees-12';
  const url=new URL(request.url),match=/^\/membership\/requests\/([a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12})\/welcome-live$/.exec(url.pathname);
  if(!match)return null;
  if(!welcomeLiveEnabled(env))return respond(404,'Not found');
@@ -61,13 +63,15 @@ export async function welcomeLiveRoute(request,env,{now,respond,expiresAt,issue,
   if(fields)requireThat(fields.get('request_revision')===String(source.revision),409);
   if(production){
    const approved=await api.read(requestId,source.revision);
-   requireThat(typeof env.PORTAL_WELCOME_PILOT_RECIPIENT==='string'&&env.PORTAL_WELCOME_PILOT_RECIPIENT.length>0&&approved.recipient===env.PORTAL_WELCOME_PILOT_RECIPIENT,403);
+   // Default stays pilot-only. Only the exact reviewed value opens approved invitees,
+   // and then live sends are capped per rolling 24 hours.
+   if(!invitees) requireThat(typeof env.PORTAL_WELCOME_PILOT_RECIPIENT==='string'&&env.PORTAL_WELCOME_PILOT_RECIPIENT.length>0&&approved.recipient===env.PORTAL_WELCOME_PILOT_RECIPIENT,403);
   }
   const sessionBinding=await hmac(env.MEMBERSHIP_CSRF_KEY,'welcome-live-session:'+request.headers.get('Cf-Access-Jwt-Assertion'));
   const base={enabled:true,memberDb:env.PORTAL_DB,sourceDatabase:env.ONBOARDING_SOURCE_ID,actorId,expiresAt,now:seconds};
   const review=createWelcomeReview({onboarding:api,actorId,sessionBinding,signingKey:env.MEMBERSHIP_CSRF_KEY,expiresAt,
    jellyfinOrigin:env.JELLYFIN_ORIGIN,memberLoginUrl,separateCredentials:production,now:seconds});
-  const delivery=createWelcomeLiveDelivery({...base,onboarding:api,review,singleAttempt:production,adapter:adapter||{send:async()=>{throw Error('disabled');}}});
+  const delivery=createWelcomeLiveDelivery({...base,onboarding:api,review,singleAttempt:production, dailyCap:invitees?INVITEE_DAILY_CAP:0,adapter:adapter||{send:async()=>{throw Error('disabled');}}});
   const token=await issue(request,env,now()),common=hidden('csrf',token)+hidden('request_revision',source.revision);
   const welcomeForm=()=>production?{message:fields.get('message')}:{message:fields.get('message'),password:fields.get('password')};
   let body='';
