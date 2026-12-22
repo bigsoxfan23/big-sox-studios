@@ -226,13 +226,19 @@
   },
   "mail-desk/src/inbound.mjs": {
    "baseBlob": "30211d5db18e64f0186dc7e6a91a48ece78e47a5",
-   "approvedBlob": "f7f37176ad0110935b2e6060ac97eeddc2daf41a",
+   "approvedBlob": "4a3eee9349ec155733a9003604ca811970c16d17",
    "changes": [
     {
      "commit": "1c4c216ee3cb850d1147cb7aab9df945c2b25ce7",
      "pr": 34,
      "status": "merged to main",
      "subject": "feat(mail-desk): reversible Archive Trash Restore and Notion folder sync"
+    },
+    {
+     "commit": "1807276f8fce34aeaee88b0405aed378b09951eb",
+     "pr": 86,
+     "status": "pending owner-approved merge in PR 86",
+     "subject": "Mail Desk: update the pinned-version comment on the collection hook"
     }
    ]
   },
