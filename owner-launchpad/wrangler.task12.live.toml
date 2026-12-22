@@ -1,0 +1,41 @@
+# LIVE production mirror (Owner Launchpad), recorded 2026-12-21, version 2c696459.
+# Deploying this changes production and needs Greg's explicit approval.
+# Set outside this file and preserved by keep_vars: OWNER_EMAIL, MEMBERSHIP_CSRF_KEY,
+# RESEND_API_KEY (secrets) and PORTAL_WELCOME_PILOT_RECIPIENT (personal address).
+# PORTAL_WELCOME_SCOPE is intentionally unset until Greg approves regular members.
+name = "bss-owner-launchpad"
+main = "src/worker.mjs"
+tsconfig = "tsconfig.json"
+compatibility_date = "2026-10-14"
+workers_dev = false
+preview_urls = false
+keep_vars = true
+
+[vars]
+ACCESS_ISSUER = "https://old-hill-995d.cloudflareaccess.com"
+ACCESS_AUDIENCE = "e558d6d6d467575e87242a666242f508dc6355e5d0f14f07bb9fa0a808e5b7c0"
+APP_ORIGIN = "https://owner.bigsoxstudios.com"
+MEMBER_LOGIN_URL = "https://members.bigsoxstudios.com/app"
+SENDER_EMAIL = "support@bigsoxstudios.com"
+JELLYFIN_ORIGIN = "https://jellyfin.bigsoxstudios.com"
+# Safe same-origin placeholder, not rendered as a live Mail Desk link.
+MAIL_DESK_URL = "https://owner.bigsoxstudios.com/"
+PORTAL_ONBOARDING = "production-12"
+PORTAL_PRODUCTION_ONBOARDING = "reviewed-production-12"
+ONBOARDING_SOURCE_ID = "21e13fa1-0ab3-4573-8d20-983c847ba0e9"
+ONBOARDING_MEMBER_DB_ID = "613c9c18-69f9-4cf4-b7b1-afb0de49bd6d"
+PRODUCTION_MEMBER_DB_ID = "613c9c18-69f9-4cf4-b7b1-afb0de49bd6d"
+PORTAL_MEMBER_REMOVAL = "enabled-12"
+PORTAL_WELCOME = "disabled-in-production"
+PORTAL_WELCOME_LIVE_ROUTE = "review-only-12"
+PORTAL_WELCOME_LIVE_SEND = "enabled-12"
+
+[[d1_databases]]
+binding = "MEMBERSHIP_DB"
+database_name = "bss-membership-requests"
+database_id = "21e13fa1-0ab3-4573-8d20-983c847ba0e9"
+
+[[d1_databases]]
+binding = "PORTAL_DB"
+database_name = "bss-members-portal-production"
+database_id = "613c9c18-69f9-4cf4-b7b1-afb0de49bd6d"

@@ -1,0 +1,54 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {welcomeFixture,seed} from './welcome-fixture.mjs';
+import {readFileSync} from 'node:fs';
+test('production setup points to reviewed welcome, rejects supplied password field, previews without passwords, cannot send while gate off',async t=>{
+ const f=await welcomeFixture({production:true});
+ t.after(()=>{f.portal.close();f.storage.sqlite.close();});
+ f.portal.exec(readFileSync(new URL('../../portal/migrations/0006-welcome-reconciliation.sql',import.meta.url),'utf8'));
+ const id=seed(f.storage,{status:'approved'}),setup='/membership/requests/'+id+'/setup',path='/membership/requests/'+id+'/welcome-live';
+ assert.equal((await f.post(setup,await f.form(setup),{request_revision:'1',action:'start',confirm:'yes'})).status,303);
+ assert.equal((await f.post(setup,await f.form(setup),{request_revision:'1',revision:'1',action:'jellyfin-ready',confirm:'yes',username:'synthetic',url:'https://jellyfin.example.test/'})).status,303);
+ assert.match((await f.form(setup)).html,/welcome-live/);
+ assert.equal((await f.request('/membership/requests/'+id+'/welcome')).status,404);
+ const page=await f.form(path);
+ assert.equal(page.r.status,200);assert.doesNotMatch(page.html,/name="password"/);
+ const fields={request_revision:'1',action:'preview',message:'Welcome, friend!'};
+ assert.equal((await f.post(path,page,{...fields,password:'synthetic-forbidden'})).status,400);
+ const p=await f.post(path,page,fields),html=await p.text();
+ assert.equal(p.status,200);assert.match(html,/Greg will share your Jellyfin password separately/);
+ assert.match(html,/https:\/\/members.bigsoxstudios.com\/app/);
+ assert.doesNotMatch(html,/name="password"|Temporary password:|synthetic-forbidden/);
+ const review=html.match(/name="review" value="([^"]+)"/)[1];
+ const csrf=html.match(/name="csrf" value="([^"]+)"/)[1];
+ const cookie=p.headers.get('Set-Cookie').split(';')[0];
+ assert.equal((await f.post(path,{csrf,cookie},{...fields,action:'send',review,confirm:'yes'})).status,503);
+ assert.equal(f.portal.prepare('SELECT count(*) n FROM welcome_intents').get().n,0);
+});
+
+test('production pilot denies another recipient and refuses a second dispatch even after provider refusal',async t=>{
+ const f=await welcomeFixture({production:true});
+ t.after(()=>{f.portal.close();f.storage.sqlite.close();});
+ f.portal.exec(readFileSync(new URL('../../portal/migrations/0006-welcome-reconciliation.sql',import.meta.url),'utf8'));
+ const id=seed(f.storage,{status:'approved'}),setup='/membership/requests/'+id+'/setup',path='/membership/requests/'+id+'/welcome-live';
+ assert.equal((await f.post(setup,await f.form(setup),{request_revision:'1',action:'start',confirm:'yes'})).status,303);
+ assert.equal((await f.post(setup,await f.form(setup),{request_revision:'1',revision:'1',action:'jellyfin-ready',confirm:'yes',username:'synthetic',url:'https://jellyfin.example.test/'})).status,303);
+ f.env.PORTAL_WELCOME_PILOT_RECIPIENT='other@example.test';
+ assert.equal((await f.request(path)).status,403);
+ f.env.PORTAL_WELCOME_PILOT_RECIPIENT='visitor@example.test';
+ Object.assign(f.env,{PORTAL_WELCOME_LIVE_SEND:'enabled-12',RESEND_API_KEY:'re_synthetic12345678',SENDER_EMAIL:'welcome@example.test'});
+ const calls=[];
+ t.mock.method(globalThis,'fetch',async(url,opts)=>{calls.push(JSON.parse(opts.body));return new Response('{}',{status:400});});
+ const fields={request_revision:'1',action:'preview',message:'Welcome, friend!'};
+ async function preview(){const r=await f.post(path,await f.form(path),fields);assert.equal(r.status,200);const html=await r.text();return {review:html.match(/name="review" value="([^"]+)"/)[1],csrf:html.match(/name="csrf" value="([^"]+)"/)[1],cookie:r.headers.get('Set-Cookie').split(';')[0]};}
+ const a=await preview(),second=await preview();
+ const data={...fields,action:'send',review:a.review,confirm:'yes'};
+ const sent=await f.post(path,a,data);assert.equal(sent.status,200);
+ assert.equal(calls.length,1);
+ assert.doesNotMatch(JSON.stringify(calls[0]),/Temporary password:/);
+ assert.equal(f.portal.prepare("SELECT count(*) n FROM welcome_intents WHERE mode='live' AND state='failed'").get().n,1);
+ const again=await f.post(path,second,{...data,review:second.review});assert.ok(again.status>=400);
+ assert.equal(calls.length,1);
+ const locked=await f.form(path);assert.equal(locked.r.status,200);assert.match(locked.html,/original attempt is locked/);assert.doesNotMatch(locked.html,/Preview welcome/);
+ assert.equal(f.portal.prepare('SELECT count(*) n FROM welcome_intents').get().n,1);
+});
