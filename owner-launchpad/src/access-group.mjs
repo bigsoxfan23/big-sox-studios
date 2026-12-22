@@ -1,24 +1,32 @@
-// Task 12B: keep one reusable Cloudflare Access group in step with approved members.
-// NOT wired to any route or Worker setting yet. The caller must authenticate the
-// Owner, check the D1 record, and serialize calls (Cloudflare has no compare-and-swap).
+// Task 12B: strict client for one reusable Cloudflare Access group.
+// NOT wired to any route or Worker setting. Do not call replace() directly:
+// Cloudflare has no compare-and-swap, so all changes go through access-group-sync.mjs.
 
-// Keeps the include list non-empty after the last member leaves. .invalid never resolves.
+// Keeps the include list non-empty. Whether any identity provider could ever
+// assert a .invalid address must still be confirmed on an isolated test group.
 export const sentinel = 'nobody@bss-access.invalid';
-const LIMIT = 50;
+export const limit = 50;
 
 export class AccessGroupError extends Error {
- // outcome: 'unchanged' = nothing was written; 'unknown' = check the group before doing anything else.
+ // outcome: 'unchanged' = nothing was written; 'unknown' = a write may have happened.
  constructor(code, outcome = 'unchanged') { super(code); this.code = code; this.outcome = outcome; }
 }
 const fail = (code, outcome) => { throw new AccessGroupError(code, outcome); };
-const isEmail = v => typeof v === 'string' && v.length <= 254 && v === v.toLowerCase()
- && /^[a-z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(v);
-const same = (a, b) => a.length === b.length && [...a].sort().join('\n') === [...b].sort().join('\n');
+const atom = "[a-z0-9!#$%&'*+/=?^_`{|}~-]+";
+const label = '[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?';
+const address = new RegExp(`^${atom}(?:\\.${atom})*@(?:${label}\\.)+[a-z][a-z0-9-]{0,61}[a-z0-9]$`);
+// Exact match only: no trimming or case folding, so what was approved is what is written.
+export const isEmail = v => typeof v === 'string' && v.length <= 254 && v.indexOf('@') <= 64 && address.test(v);
+export const sameSet = (a, b) => a.length === b.length && [...a].sort().join('\n') === [...b].sort().join('\n');
+const onlyKey = (o, key) => !!o && typeof o === 'object' && !Array.isArray(o) && Object.keys(o).length === 1 && Object.keys(o)[0] === key;
 
-export function createAccessGroup({ accountId, groupId, groupName, token, ownerEmail, fetch: send = fetch }) {
- if (!/^[0-9a-f]{32}$/.test(accountId ?? '') || !/^[0-9a-f-]{36}$/.test(groupId ?? '') || !groupName
-  || typeof token !== 'string' || token.length < 20 || !isEmail(ownerEmail)) fail('configuration');
+export function createAccessGroup({ accountId, groupId, groupName, token, ownerEmail, protectedEmails = [], fetch: send = fetch }) {
+ if (!/^[0-9a-f]{32}$/.test(accountId ?? '') || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(groupId ?? '')
+  || typeof groupName !== 'string' || !groupName || typeof token !== 'string' || token.length < 20
+  || !Array.isArray(protectedEmails) || ![ownerEmail, ...protectedEmails].every(isEmail)) fail('configuration');
  const url = `https://api.cloudflare.com/client/v4/accounts/${accountId}/access/groups/${groupId}`;
+ const forbidden = new Set([ownerEmail, ...protectedEmails]);
+ const allowed = email => isEmail(email) && email !== sentinel && !forbidden.has(email);
 
  async function call(method, body) {
   const response = await send(url, {
@@ -30,36 +38,32 @@ export function createAccessGroup({ accountId, groupId, groupName, token, ownerE
   if (!response.ok || data?.success !== true) throw new Error('provider');
   return data.result;
  }
- // Refuses any group that could admit more than a listed set of addresses.
+ // Fails closed on any missing, extra-typed or wider-than-email shape.
  async function read(outcome) {
   let group;
   try { group = await call('GET'); } catch { fail('read-failed', outcome); }
-  const { id, name, include, exclude = [], require: required = [], is_default: isDefault } = group ?? {};
-  if (id !== groupId || name !== groupName || isDefault === true || !Array.isArray(include)
-   || !Array.isArray(exclude) || exclude.length || !Array.isArray(required) || required.length) fail('unexpected-group', outcome);
-  const emails = include.map(rule => {
-   if (!rule || Object.keys(rule).join() !== 'email' || !isEmail(rule.email?.email)) fail('unexpected-rule', outcome);
+  if (!group || group.id !== groupId || group.name !== groupName || group.is_default !== false
+   || !Array.isArray(group.include) || !Array.isArray(group.exclude) || group.exclude.length
+   || !Array.isArray(group.require) || group.require.length) fail('unexpected-group', outcome);
+  const emails = group.include.map(rule => {
+   if (!onlyKey(rule, 'email') || !onlyKey(rule.email, 'email') || !isEmail(rule.email.email)) fail('unexpected-rule', outcome);
    return rule.email.email;
   });
-  if (!emails.includes(sentinel) || emails.includes(ownerEmail) || new Set(emails).size !== emails.length) fail('unexpected-members', outcome);
+  if (!emails.includes(sentinel) || emails.some(e => forbidden.has(e)) || new Set(emails).size !== emails.length) fail('unexpected-members', outcome);
   return emails;
  }
- async function change(email, wanted) {
-  if (!isEmail(email) || email === sentinel || email === ownerEmail) fail('recipient');
-  const before = await read('unchanged');
-  if (before.includes(email) === wanted) return 'unchanged';
-  const after = wanted ? [...before, email] : before.filter(e => e !== email);
-  if (after.length > LIMIT + 1) fail('limit');
-  let written = true;
-  // One write, never retried: a lost response does not mean the write failed.
-  try { await call('PUT', { name: groupName, include: after.map(e => ({ email: { email: e } })), exclude: [], require: [] }); }
-  catch { written = false; }
-  if (!same(await read('unknown'), after)) fail(written ? 'readback-mismatch' : 'write-failed', 'unknown');
-  return wanted ? 'added' : 'removed';
- }
  return Object.freeze({
-  add: email => change(email, true),
-  remove: email => change(email, false),
-  has: async email => (await read('unchanged')).includes(email),
+  allowed,
+  members: () => read('unchanged'),
+  // Writes the whole list once, never retried, then confirms it by reading back.
+  async replace(emails) {
+   if (!Array.isArray(emails) || !emails.includes(sentinel) || new Set(emails).size !== emails.length
+    || !emails.every(e => e === sentinel || allowed(e))) fail('recipient');
+   if (emails.length > limit + 1) fail('limit');
+   let written = true;
+   try { await call('PUT', { name: groupName, include: emails.map(email => ({ email: { email } })), exclude: [], require: [], is_default: false }); }
+   catch { written = false; }
+   if (!sameSet(await read('unknown'), emails)) fail(written ? 'readback-mismatch' : 'write-failed', 'unknown');
+  },
  });
 }
