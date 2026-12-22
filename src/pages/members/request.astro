@@ -8,25 +8,25 @@ const configured = /^[A-Za-z0-9_-]{10,100}$/.test(sitekey) && !/^(?:[123]x|REPLA
   <a href="/members/">← Explore membership</a>
   <p class="eyebrow">BIG SOX STUDIOS / A FRIENDLY HELLO</p>
   <h1 id="request-title">Good company starts<br/>with <span>a hello.</span></h1>
-  <p class="intro">Tell Greg a little about yourself. Future membership is invite-only, and Greg personally reviews each request. The portal is not open. Members sign-in is coming soon.</p>
+  <p class="intro">Tell Greg a little about yourself. Membership is invite-only, and Greg personally reviews each request.</p>
   <div class="request-grid">
    <form id="membership-request" method="post" action="/api/membership/requests" aria-describedby="privacy email-help" data-configured={String(configured)}>
     <label for="request-name">Your name</label>
     <input id="request-name" name="name" autocomplete="name" maxlength="100" required />
     <label for="request-email">Email address</label>
     <input id="request-email" name="email" type="email" autocomplete="email" maxlength="254" aria-describedby="email-help" required />
-    <p id="email-help" class="hint">Please proofread your email carefully. It is not verified here, and we won’t send a confirmation email.</p>
+    <p id="email-help" class="hint">Please proofread your email carefully. It is not verified here, and you won’t get a confirmation email.</p>
     <label for="request-reason">How do you know the studio, and what interests you about membership?</label>
     <textarea id="request-reason" name="reason" maxlength="500" rows="5" aria-describedby="reason-help" required></textarea>
     <p id="reason-help" class="hint">Up to 500 characters in a single paragraph. Please leave out sensitive personal information.</p>
     <p id="privacy" class="hint">Your name, email, and answer are stored privately for Greg’s review. Pending requests expire after 90 days. Personal details are cleared 30 days after rejection, withdrawal, or expiration; invite-ready requests stay until Greg closes them, with annual review. A protected email fingerprint remains to prevent duplicate requests. To request removal, email <a href="mailto:support@bigsoxstudios.com">support@bigsoxstudios.com</a>; Greg will verify the request with you first. Cloudflare Turnstile provides the security check.</p>
-    <label class="ack"><input name="acknowledgement" type="checkbox" required /><span>I acknowledge this privacy notice and understand this is a request for consideration. No account, access, invitation, or email is created or sent by submitting.</span></label>
+    <label class="ack"><input name="acknowledgement" type="checkbox" required /><span>I acknowledge this privacy notice and understand this is a request for consideration. Submitting creates no account, access, or invitation, and sends me no confirmation email. Greg reviews requests privately.</span></label>
     {configured ? <div class="cf-turnstile" data-sitekey={sitekey} data-action="membership_request" data-size="flexible"></div> : <p class="unavailable">Requests are temporarily unavailable while the security check is configured. Please return later.</p>}
     <button id="request-submit" type="submit" disabled={!configured}>Send membership request <span aria-hidden="true">↗</span></button>
     <p id="request-result" role="status" aria-live="polite" tabindex="-1"></p>
     <noscript><p>JavaScript and the security check are required to submit this form.</p></noscript>
    </form>
-   <aside aria-label="What happens next"><p class="eyebrow">PERSONAL, NEVER AUTOMATIC</p><h2>A small studio.<br/>A human decision.</h2><p>Greg reviews requests personally. You may only hear back if he eventually invites you.</p><p>Submitting creates no account and sends no email. An invitation is not guaranteed, and the members portal is not open yet.</p><span class="stamp">FUTURE INVITE-ONLY MEMBERSHIP</span></aside>
+   <aside aria-label="What happens next"><p class="eyebrow">PERSONAL, NEVER AUTOMATIC</p><h2>A small studio.<br/>A human decision.</h2><p>Greg reviews requests personally. You may only hear back if he eventually invites you.</p><p>Submitting creates no account, and you won’t get a confirmation email. An invitation is not guaranteed.</p><span class="stamp">INVITE-ONLY MEMBERSHIP</span></aside>
   </div>
  </section>
  {configured && <script is:inline src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>}

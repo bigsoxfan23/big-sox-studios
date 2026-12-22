@@ -1,5 +1,5 @@
 import { ORIGIN, clean, db, hmac, readBody, requireThat, sameSite, secret, sweep } from './common.mjs';
-const SUCCESS = 'Thank you. Greg personally reviews membership requests. No account has been created and no email has been sent. You may only hear back if Greg eventually invites you. The members portal is not open yet.';
+const SUCCESS = 'Thank you. Greg personally reviews membership requests. No account has been created and you will not get a confirmation email. You may only hear back if Greg eventually invites you.';
 const headers = {'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','Content-Security-Policy':"default-src 'none'; frame-ancestors 'none'"};
 export function createWorker({fetcher = fetch, now = () => Date.now(), logFailure = step => console.error('membership_request_5xx',step)} = {}) {
  return {

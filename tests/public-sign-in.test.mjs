@@ -26,9 +26,8 @@ for (const route of routes) {
       assert.match(list, /aria-label="Sign In options"/);
       const entries = [...content.matchAll(/<li\b[^>]*>([\s\S]*?)<\/li>/g)].map((entry) => entry[1]);
       assert.equal(entries.length, 2);
-      assert.equal(text(entries[0]), 'Member Sign In Coming Soon');
-      assert.match(entries[0], /^<span\b[^>]*aria-disabled="true"/);
-      assert.doesNotMatch(entries[0], /<(?:a|button|input)\b|tabindex|onclick|href=/i);
+      assert.deepEqual(links(entries[0]), [['Member Sign In', 'https://members.bigsoxstudios.com/app']]);
+      assert.doesNotMatch(entries[0], /target=|onclick/i);
       assert.deepEqual(links(entries[1]), [['Employee Sign In', 'https://owner.bigsoxstudios.com/']]);
       assert.doesNotMatch(entries[1], /target=/, 'Employee link stays in this window');
     }
@@ -39,8 +38,10 @@ for (const route of routes) {
     // The complete destination allowlist also prevents staging/private shortcuts.
     assert.deepEqual(links(header), [
       ['Big Sox Studios', '/'], ...primary, ['Members ↗', '/members'],
+      ['Member Sign In', 'https://members.bigsoxstudios.com/app'],
       ['Employee Sign In', 'https://owner.bigsoxstudios.com/'],
       ...primary.map(([label, href]) => [`${label}↗`, href]),
+      ['Member Sign In', 'https://members.bigsoxstudios.com/app'],
       ['Employee Sign In', 'https://owner.bigsoxstudios.com/'],
     ]);
     for (const name of ['Primary navigation', 'Mobile navigation']) {
