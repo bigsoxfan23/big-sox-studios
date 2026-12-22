@@ -84,7 +84,7 @@ export function createMemberDashboard({verifyAccess,now=()=>Date.now(),mountPath
     await createApprovedMemberAdmission({memberDb:env.DB,requestDb:env.APPROVED_REQUESTS_DB,sourceDatabase:env.APPROVED_REQUESTS_ID,accessGroupId:env.ACCESS_GROUP_ID,now:()=>Math.floor(now()/1000)}).admit(identity);
     member=await readMember();
    }
-   // With an Access group configured, only the approved path above checks eligibility.
+   // With an Access group configured, only the approved path above checks access.
    if(env.ACCESS_GROUP_ID!==undefined && !approvedMode && member?.role!=='owner')throw Error('denied');
    stage='member-decode';
    if (!member || typeof member.id!=='string' || !/^[A-Za-z0-9_-]{1,128}$/.test(member.id)) throw Error('denied');

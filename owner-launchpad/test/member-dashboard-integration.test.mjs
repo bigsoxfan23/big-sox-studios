@@ -1,6 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import {isProvisioned} from '../src/access-evaluate.mjs';
+import {createAccessGroupSync} from '../src/access-group-sync.mjs';
+import {sentinel} from '../src/access-group.mjs';
 import {createMemberDashboard} from '../../portal/member-dashboard.mjs';
 import {welcomeFixture,seed} from './welcome-fixture.mjs';
 const origin='https://members-staging.bigsoxstudios.com';
@@ -46,6 +49,8 @@ test('with an Access group configured, an open regrant review blocks an existing
  const group='11111111-2222-3333-4444-555555555555',f=await fixture();await f.request('/app');f.portal.prepare("INSERT INTO service_grants VALUES(?,'jellyfin')").run(f.member.id);
  f.memberEnv.ACCESS_GROUP_ID=group;assert.equal((await f.request('/app')).status,403); // configured before setup: closed
  f.portal.exec(readFileSync(new URL('../schema/access-group.sql',import.meta.url),'utf8'));f.portal.exec(`INSERT INTO access_group_state(group_id,status) VALUES('${group}','idle')`);
+ assert.equal((await f.request('/app')).status,403);assert.equal((await f.request('/app/services/jellyfin')).status,403); // eligible, not yet provisioned
+ f.portal.prepare('INSERT INTO access_group_members VALUES(?,?)').run(group,f.member.recipient);
  assert.equal((await f.request('/app')).status,200);assert.equal((await f.request('/app/services/jellyfin')).status,303);
  f.portal.prepare("INSERT INTO access_group_dropped(group_id,email,holder,at) VALUES(?,?,'h',1)").run(group,f.member.recipient);
  assert.equal((await f.request('/app')).status,403);assert.equal((await f.request('/app/services/jellyfin')).status,403);
@@ -54,4 +59,22 @@ test('with an Access group configured, an open regrant review blocks an existing
  f.memberEnv.PORTAL_APPROVED_MEMBERS='off';assert.equal((await f.request('/app')).status,403);
  delete f.memberEnv.ACCESS_GROUP_ID;assert.equal((await f.request('/app')).status,200);
  f.portal.prepare("INSERT INTO identities VALUES('otp','owner@example.test','owner',unixepoch('now'))").run();f.setIdentity('owner@example.test');f.memberEnv.ACCESS_GROUP_ID=group;assert.equal((await f.request('/app')).status,200);
+});
+// Independent review, seventh head: a closed review let a member in before the separate add.
+test('through the real add, removal, review and regrant steps, the Members app and sign-in always agree',async()=>{
+ const group='11111111-2222-3333-4444-555555555555',f=await fixture(),email=f.member.recipient;
+ const agree=async(expected,step)=>{assert.equal(await isProvisioned(f.memberEnv.DB,group,email),expected,step);assert.equal((await f.request('/app')).status,expected?200:403,step);assert.equal((await f.request('/app/services/jellyfin')).status,expected?303:403,step);};
+ f.portal.prepare("INSERT INTO service_grants VALUES(?,'jellyfin')").run(f.member.id);
+ f.portal.exec(readFileSync(new URL('../schema/access-group.sql',import.meta.url),'utf8'));f.memberEnv.ACCESS_GROUP_ID=group;
+ let emails=[sentinel];const sync=createAccessGroupSync({db:f.memberEnv.DB,groupId:group,group:{allowed:()=>true,members:async()=>[...emails],replace:async next=>{emails=[...next];}}});
+ await sync.initialize();await agree(false,'approved, never added');assert.equal(f.portal.prepare('SELECT count(*) n FROM identities').get().n,0);
+ assert.equal(await sync.add(email),'added');await agree(true,'added');
+ emails=[sentinel];await sync.remove('someone@example.test');await agree(false,'under review');
+ await sync.approveRegrant(email);await agree(false,'review closed, not added again');
+ assert.equal(await sync.add(email),'added');await agree(true,'added again');
+ assert.equal(await sync.remove(email),'removed');await agree(false,'removed');
+ // Unset: exactly as today, whatever the group tables say. The Owner is never affected.
+ delete f.memberEnv.ACCESS_GROUP_ID;assert.equal((await f.request('/app')).status,200);
+ f.portal.prepare("INSERT INTO identities VALUES('otp','owner@example.test','owner',unixepoch('now'))").run();f.setIdentity('owner@example.test');
+ for(const value of [group,null]){if(value)f.memberEnv.ACCESS_GROUP_ID=value;else delete f.memberEnv.ACCESS_GROUP_ID;const r=await f.request('/app');assert.equal(r.status,200);assert.match(await r.text(),/Owner workspace/);}
 });

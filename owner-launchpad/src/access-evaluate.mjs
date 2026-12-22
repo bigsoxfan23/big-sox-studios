@@ -10,9 +10,8 @@ const need = ok => { if (!ok) throw new Error('denied'); };
 const part = value => JSON.parse(decoder.decode(unb64(value)));
 const json = (body, status = 200) => Response.json(body, { status, headers: { 'Cache-Control': 'no-store' } });
 
-// Provisioned AND eligible right now, by the same view every group change uses.
-export const isProvisioned = async (db, groupId, email) => !!await db.prepare(`SELECT 1 AS ok FROM access_group_members g
-  JOIN access_eligible e ON e.group_id=g.group_id AND e.email=g.email WHERE g.group_id=? AND g.email=?`).bind(groupId, email).first();
+// Provisioned AND eligible right now: the same view the Members app uses.
+export const isProvisioned = async (db, groupId, email) => !!await db.prepare('SELECT 1 AS ok FROM access_provisioned WHERE group_id=? AND email=?').bind(groupId, email).first();
 
 export function createEvaluator({ fetcher = fetch, now = () => Math.floor(Date.now() / 1000) } = {}) {
  // The identity Access sends, only if Access itself signed it.

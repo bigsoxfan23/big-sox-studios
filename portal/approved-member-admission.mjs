@@ -8,9 +8,9 @@ const id=x=>typeof x==='string'&&/^[A-Za-z0-9_-]{1,128}$/.test(x);
 export function createApprovedMemberAdmission({memberDb,requestDb,sourceDatabase,accessGroupId,now=()=>Math.floor(Date.now()/1000)}={}) {
  if(!memberDb?.prepare||!memberDb?.batch||!requestDb?.prepare||!id(sourceDatabase)||typeof now!=='function')deny();
  // Task 12B: once an Access group is configured, the Members app uses the same rule as
- // group changes and sign-in. Unset leaves this check out. A bad value denies everyone.
+ // the sign-in check: provisioned and eligible. Unset leaves this check out. A bad value denies everyone.
  if(accessGroupId!==undefined&&!/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(accessGroupId))deny();
- const groupRule=accessGroupId===undefined?'':` AND EXISTS(SELECT 1 FROM access_eligible e WHERE e.group_id='${accessGroupId}' AND e.email=m.recipient)`;
+ const groupRule=accessGroupId===undefined?'':` AND EXISTS(SELECT 1 FROM access_provisioned e WHERE e.group_id='${accessGroupId}' AND e.email=m.recipient)`;
  const q=(sql,...args)=>memberDb.prepare(sql).bind(...args);
  function clock(identity){const at=now();if(!Number.isSafeInteger(at)||at<0)deny();requireOtpIdentity(identity,at);if(identity.provider!=='otp')deny();return at;}
  const eligibility=`m.role='member' AND m.status IN ('pending','active') AND o.source_database=?
