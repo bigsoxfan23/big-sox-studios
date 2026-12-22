@@ -33,6 +33,8 @@
   "packageManager": "npm@10.9.4",
   "overrides": {
     "undici@7.29.1": "7.30.1",
-    "minimatch": "11.0.9"
+    "minimatch": "11.0.21",
+    "css-what": "8.1.0",
+    "ws": "8.23.4"
   }
 }
