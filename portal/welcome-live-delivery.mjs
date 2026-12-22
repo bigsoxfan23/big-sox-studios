@@ -8,7 +8,7 @@ const safeTime = t => Number.isSafeInteger(t) && t >= 0;
 const unknown = Object.freeze({state:'UNKNOWN'});
 
 export function createWelcomeLiveDelivery({enabled=false, memberDb, onboarding, review, adapter,
- sourceDatabase, actorId, expiresAt, timeoutMs=8000, now=()=>Math.floor(Date.now()/1000)}={}) {
+ sourceDatabase, actorId, expiresAt, singleAttempt=false, timeoutMs=8000, now=()=>Math.floor(Date.now()/1000)}={}) {
  if (enabled !== true) return Object.freeze({send:async()=>fail(), status:async()=>fail()});
  if (!memberDb?.prepare || typeof onboarding?.read !== 'function' || typeof review?.confirm !== 'function'
   || typeof adapter?.send !== 'function' || !id(sourceDatabase) || !id(actorId) || !safeTime(expiresAt)
@@ -59,10 +59,11 @@ export function createWelcomeLiveDelivery({enabled=false, memberDb, onboarding, 
       AND m.id=? AND m.recipient=? AND m.role='member' AND m.status='pending'
       AND NOT EXISTS(SELECT 1 FROM member_approval_holds h
        WHERE h.source_database=o.source_database AND h.request_id=o.request_id)
+      AND (?=0 OR NOT EXISTS(SELECT 1 FROM welcome_intents prior WHERE prior.source_database=o.source_database AND prior.request_id=o.request_id AND prior.mode='live'))
       AND EXISTS(SELECT 1 FROM members WHERE id=? AND role='owner' AND status='active')
       AND unixepoch('now')<?),?,?,?,?,'live','dispatching',?,?) RETURNING id`,
      intentId,sourceDatabase,requestId,sourceDatabase,requestId,row.revision,row.member_id,mail.recipient,
-     actorId,deadline,actorId,row.revision,mail.recipient,digest,at,at).first();
+     singleAttempt?1:0,actorId,deadline,actorId,row.revision,mail.recipient,digest,at,at).first();
     if (claimed?.id !== intentId) fail();
     let outcome=unknown;
     // Re-read cross-database approval and local eligibility at the dispatch

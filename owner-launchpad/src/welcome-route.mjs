@@ -2,7 +2,7 @@ import {createWelcomeReview} from '../../portal/welcome-review.mjs';
 import {createWelcomeDelivery} from '../../portal/welcome-delivery.mjs';
 import {onboardingApi,onboardingEnabled,memberWelcomeUrl,render} from './onboarding-route.mjs';
 import {escapeHTML as e,hmac,readBody,requireThat,sameSite} from '../../membership/common.mjs';
-export const welcomeEnabled=env=>onboardingEnabled(env)&&env.PORTAL_WELCOME==='simulation-12';
+export const welcomeEnabled=env=>env.APP_ORIGIN==='https://bss-owner-launchpad-staging.fridman-greg.workers.dev'&&onboardingEnabled(env)&&env.PORTAL_WELCOME==='simulation-12';
 // Existing Owner staging only; no credential or live sender binding is used.
 export async function welcomeRoute(request,env,{now,respond,expiresAt,issue,check,css,cookie}) {
  const url=new URL(request.url),match=/^\/membership\/requests\/([a-f0-9-]{36})\/welcome$/.exec(url.pathname);

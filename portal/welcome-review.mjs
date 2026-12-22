@@ -10,14 +10,14 @@ const safeTime=t=>Number.isSafeInteger(t) && t>=0;
 const encoder=new TextEncoder();
 const bytes=s=>encoder.encode(s);
 const hex=b=>[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');
-const fields=['message','password'];
 const forbidden=/[\p{Cc}\p{Cf}\p{Cs}]/u;
 function https(value,originOnly=false) {
  let u;try{u=new URL(value);}catch{fail();}
  if(u.protocol!=='https:' || u.username || u.password || u.search || u.hash || (originOnly?u.origin!==value:u.href!==value))fail();
  return u;
 }
-export function createWelcomeReview({onboarding,actorId,sessionBinding,signingKey,expiresAt,jellyfinOrigin,memberLoginUrl,now=()=>Math.floor(Date.now()/1000)}={}) {
+export function createWelcomeReview({onboarding,actorId,sessionBinding,signingKey,expiresAt,jellyfinOrigin,memberLoginUrl,separateCredentials=false,now=()=>Math.floor(Date.now()/1000)}={}) {
+ const fields=separateCredentials?['message']:['message','password'];
  if(typeof onboarding?.read!=='function' || !validId(actorId) || typeof sessionBinding!=='string' || sessionBinding.length<32 || sessionBinding.length>512
   || typeof signingKey!=='string' || bytes(signingKey).length<32 || !safeTime(expiresAt))fail();
  https(jellyfinOrigin,true);https(memberLoginUrl);
@@ -32,7 +32,7 @@ export function createWelcomeReview({onboarding,actorId,sessionBinding,signingKe
    || Object.keys(form).length!==fields.length || fields.some(k=>!Object.hasOwn(form,k)))fail();
   const {message,password}=form;
   if(typeof message!=='string'||!message.trim()||message.length>4000||forbidden.test(message.replace(/[\n\r\t]/g,''))
-   || typeof password!=='string'||password.length<1||password.length>128||password!==password.trim()||forbidden.test(password))fail();
+   || (!separateCredentials&&(typeof password!=='string'||password.length<1||password.length>128||password!==password.trim()||forbidden.test(password))))fail();
   time();const row=await onboarding.read(requestId,requestRevision);time();
   if(!row || !validId(row.source_database)||!validId(row.member_id)||!Number.isSafeInteger(row.revision)||row.revision<1
    || row.role!=='member'||row.status!=='pending'||!safeTime(row.jellyfin_ready_at)||row.jellyfin_ready_at===0
@@ -42,8 +42,8 @@ export function createWelcomeReview({onboarding,actorId,sessionBinding,signingKe
   const mail={recipient,subject:'Welcome to Big Sox Studios',text:[message,'','Your Big Sox Studios membership',
    'Sign in using the one-time code sent to your approved email.',
    `Member sign-in: ${memberLoginUrl}`,`Approved email: ${recipient}`,'','Jellyfin',`Website: ${u.href}`,
-   `Username: ${row.jellyfin_username}`,`Temporary password: ${password}`,
-   'Jellyfin uses a separate account from your Member sign-in. Change your temporary password after signing in when available.','','— Greg'].join('\n')};
+   `Username: ${row.jellyfin_username}`,...(separateCredentials?['Greg will share your Jellyfin password separately.']: [`Temporary password: ${password}`]),
+   separateCredentials?'Jellyfin uses a separate account from your Member sign-in.':'Jellyfin uses a separate account from your Member sign-in. Change your temporary password after signing in when available.','','— Greg'].join('\n')};
   return {row,mail};
  }
  return Object.freeze({
