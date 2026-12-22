@@ -514,7 +514,7 @@
   },
   "package.json": {
    "baseBlob": "245adc4eddbf1f12a6e125a9e130bc07e884e265",
-   "approvedBlob": "bf3530292539fdcfb377e983fd5fbd5de13c7dda",
+   "approvedBlob": "70b1c0bd9cc1017160ce957d0c2f4fa1cb62d885",
    "changes": [
     {
      "commit": "e2c739410c8d87d4e1d2ba6cf57b7a04d27c7658",
@@ -551,6 +551,12 @@
      "pr": 89,
      "status": "pending merge in PR 89",
      "subject": "fix(deps): clear domutils and postcss-selector-parser advisories"
+    },
+    {
+     "commit": "24f5528f703634587d321bec12891dc913b59c1b",
+     "pr": 89,
+     "status": "pending merge in PR 89",
+     "subject": "fix(deps): use css-select 7 with domutils 4 instead of forcing domutils under css-select 6"
     }
    ]
   },
