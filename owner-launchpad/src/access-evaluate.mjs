@@ -25,7 +25,10 @@ export function createEvaluator({ fetcher = fetch, now = () => Math.floor(Date.n
   const key = await crypto.subtle.importKey('jwk', jwk, rsa, false, ['verify']);
   need(await crypto.subtle.verify(rsa, key, unb64(signature), encoder.encode(`${head}.${body}`)));
   const claims = part(body);
-  need(Number.isSafeInteger(claims.exp) && claims.exp > now());
+  // Time claims are checked when present; the live request shape is still unconfirmed.
+  const time = now(), at = name => claims[name] === undefined || (Number.isSafeInteger(claims[name]) && claims[name] <= time + 60);
+  need(Number.isSafeInteger(claims.exp) && claims.exp > time && at('iat') && at('nbf'));
+  need(claims.iss === undefined || claims.iss === issuer);
   need(typeof claims.nonce === 'string' && claims.nonce && typeof claims.identity?.email === 'string');
   return claims;
  }
@@ -40,7 +43,7 @@ export function createEvaluator({ fetcher = fetch, now = () => Math.floor(Date.n
    const { kty, n, e, d, p, q, dp, dq, qi, kid } = JSON.parse(env.EVALUATE_SIGNING_KEY);
    need(kty === 'RSA' && n && e && d && kid);
    const path = new URL(request.url).pathname;
-   if (request.method === 'GET' && path === '/keys') return json({ keys: [{ kty, n, e, kid, alg: 'RS256', use: 'sig' }] });
+   if (request.method === 'GET' && (path === '/keys' || path === '/keys/')) return json({ keys: [{ kty, n, e, kid, alg: 'RS256', use: 'sig' }] });
    need(request.method === 'POST' && path === '/');
    const text = await request.text();
    need(text.length < 20000);

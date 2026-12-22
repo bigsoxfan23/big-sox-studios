@@ -22,6 +22,7 @@ CREATE TABLE access_group_log (
  id INTEGER PRIMARY KEY,
  group_id TEXT NOT NULL,
  holder TEXT NOT NULL,
+ step TEXT NOT NULL UNIQUE,
  action TEXT NOT NULL,
  email TEXT NOT NULL,
  result TEXT NOT NULL,
@@ -34,5 +35,36 @@ CREATE TABLE access_group_unsettled (
  group_id TEXT NOT NULL,
  action TEXT NOT NULL,
  email TEXT NOT NULL,
- at INTEGER NOT NULL
+ at INTEGER NOT NULL,
+ -- Acknowledged by the Owner. Kept: the write may still arrive.
+ settled_at INTEGER
 ) STRICT;
+-- Approved members whose group entry a removal found missing and dropped from the
+-- record. They are not added again without a separate Owner approval.
+CREATE TABLE access_group_dropped (
+ id INTEGER PRIMARY KEY,
+ group_id TEXT NOT NULL,
+ email TEXT NOT NULL,
+ holder TEXT NOT NULL,
+ at INTEGER NOT NULL,
+ cleared_at INTEGER
+) STRICT;
+-- Changes whenever approvals or group records change, so a status read can tell
+-- whether it saw one consistent picture.
+CREATE TABLE access_revision (id INTEGER PRIMARY KEY CHECK(id=1), n INTEGER NOT NULL) STRICT;
+INSERT INTO access_revision(id,n) VALUES(1,0);
+CREATE TRIGGER members_revision_insert AFTER INSERT ON members BEGIN UPDATE access_revision SET n=n+1 WHERE id=1; END;
+CREATE TRIGGER members_revision_update AFTER UPDATE ON members BEGIN UPDATE access_revision SET n=n+1 WHERE id=1; END;
+CREATE TRIGGER members_revision_delete AFTER DELETE ON members BEGIN UPDATE access_revision SET n=n+1 WHERE id=1; END;
+CREATE TRIGGER access_group_state_revision_insert AFTER INSERT ON access_group_state BEGIN UPDATE access_revision SET n=n+1 WHERE id=1; END;
+CREATE TRIGGER access_group_state_revision_update AFTER UPDATE ON access_group_state BEGIN UPDATE access_revision SET n=n+1 WHERE id=1; END;
+CREATE TRIGGER access_group_state_revision_delete AFTER DELETE ON access_group_state BEGIN UPDATE access_revision SET n=n+1 WHERE id=1; END;
+CREATE TRIGGER access_group_members_revision_insert AFTER INSERT ON access_group_members BEGIN UPDATE access_revision SET n=n+1 WHERE id=1; END;
+CREATE TRIGGER access_group_members_revision_update AFTER UPDATE ON access_group_members BEGIN UPDATE access_revision SET n=n+1 WHERE id=1; END;
+CREATE TRIGGER access_group_members_revision_delete AFTER DELETE ON access_group_members BEGIN UPDATE access_revision SET n=n+1 WHERE id=1; END;
+CREATE TRIGGER access_group_unsettled_revision_insert AFTER INSERT ON access_group_unsettled BEGIN UPDATE access_revision SET n=n+1 WHERE id=1; END;
+CREATE TRIGGER access_group_unsettled_revision_update AFTER UPDATE ON access_group_unsettled BEGIN UPDATE access_revision SET n=n+1 WHERE id=1; END;
+CREATE TRIGGER access_group_unsettled_revision_delete AFTER DELETE ON access_group_unsettled BEGIN UPDATE access_revision SET n=n+1 WHERE id=1; END;
+CREATE TRIGGER access_group_dropped_revision_insert AFTER INSERT ON access_group_dropped BEGIN UPDATE access_revision SET n=n+1 WHERE id=1; END;
+CREATE TRIGGER access_group_dropped_revision_update AFTER UPDATE ON access_group_dropped BEGIN UPDATE access_revision SET n=n+1 WHERE id=1; END;
+CREATE TRIGGER access_group_dropped_revision_delete AFTER DELETE ON access_group_dropped BEGIN UPDATE access_revision SET n=n+1 WHERE id=1; END;

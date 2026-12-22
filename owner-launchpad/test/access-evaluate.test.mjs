@@ -68,8 +68,16 @@ test('forged, expired or incomplete requests are refused unsigned', async () => 
 });
 test('the key endpoint publishes only the public half', async () => {
  const t = setup();
- const response = await t.handle(new Request('https://evaluate.example.invalid/keys'), t.env);
+ for (const path of ['/keys', '/keys/']) assert.equal((await t.handle(new Request(`https://evaluate.example.invalid${path}`), t.env)).status, 200);
+ const response = await t.handle(new Request('https://evaluate.example.invalid/keys/'), t.env);
  const [key] = (await response.json()).keys;
  assert.deepEqual(Object.keys(key).sort(), ['alg', 'e', 'kid', 'kty', 'n', 'use']);
  assert.equal(createPublicKey({ key, format: 'jwk' }).asymmetricKeyType, 'rsa');
+});
+test('time and issuer claims are enforced when present', async () => {
+ const t = setup();
+ assert.equal((await answer(await t.ask(jwt(claims(A, { iat: 1000, nbf: 990, iss: issuer }))))).success, true);
+ for (const extra of [{ iat: 1100 }, { nbf: 1100 }, { iat: '1000' }, { exp: '1100' }, { iss: 'https://other.cloudflareaccess.com' }]) {
+  assert.equal((await t.ask(jwt(claims(A, extra)))).status, 403, JSON.stringify(extra));
+ }
 });

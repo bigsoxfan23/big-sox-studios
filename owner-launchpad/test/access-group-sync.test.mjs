@@ -38,6 +38,7 @@ async function setup({ initialized = true } = {}) {
  const fetch = async (url, init) => {
   await new Promise(r => setImmediate(r));
   if (cloud.down) throw new Error('down');
+  if (init.method !== 'PUT') await cloud.onGet?.();
   if (init.method === 'PUT') {
    cloud.puts++;
    const next = JSON.parse(init.body).include.map(r => r.email.email);
@@ -50,9 +51,9 @@ async function setup({ initialized = true } = {}) {
  };
  const clock = { at: 1000 };
  // Each call builds separate objects over the same database, like separate isolates.
- const fault = { at: null, step: null, hit: null };
+ const fault = { at: null, step: null, hit: null, each: null };
  // One failure: at matching SQL, or at the Nth statement/batch execution once armed.
- const boundary = () => { if (fault.step !== null && fault.step-- === 0) { fault.step = null; fault.hit?.(); throw new Error('d1'); } };
+ const boundary = () => { fault.each?.(); if (fault.step !== null && fault.step-- === 0) { fault.step = null; fault.hit?.(); throw new Error('d1'); } };
  const wrap = s => ({ bind: (...a) => wrap(s.bind(...a)), first: async () => { boundary(); return s.first(); }, all: async () => { boundary(); return s.all(); }, run: async () => { boundary(); return s.run(); }, now: () => s.now() });
  const database = () => { const db = d1(lite); return { prepare(text) { if (fault.at && text.includes(fault.at)) { fault.at = null; throw new Error('d1'); } return wrap(db.prepare(text)); }, batch: async list => { boundary(); return db.batch(list); } }; };
  const isolate = () => createAccessGroupSync({ db: database(), groupId, now: () => clock.at,
@@ -314,7 +315,7 @@ test('a stalled holder that wakes after takeover records nothing and nothing unl
 });
 test('D1 failing between a recorded add and its cancellation stays blocked and pending', async () => {
  const t = await setup();
- t.cloud.onPut = async () => { t.revoke('a'); t.cloud.onPut = null; t.fault.at = 'SELECT recipient FROM members'; t.fault.skip = 0; };
+ t.cloud.onPut = async () => { t.revoke('a'); t.cloud.onPut = null; t.fault.at = 'SELECT recipient FROM members'; };
  await assert.rejects(t.sync.add(A));
  assert.equal((await t.sync.reconcile()).status, 'blocked');
  assert.deepEqual(await t.sync.pendingRemovals(), [A]);
@@ -352,6 +353,93 @@ test('a D1 or provider failure at any step never reports clean while things diff
  assert.ok(injected > 40, String(injected));
 });
 
+// Independent review, fourth head: approval withdrawn after the eligibility check.
+// Revoke at every D1 statement and provider call of each operation in turn.
+test('a revocation at any moment is never left on a released, accepted list', async () => {
+ const setups = {
+  add: { run: t => t.sync.add(A), who: 'a' },
+  'add, other member revoked': { before: t => t.sync.add(B), run: t => t.sync.add(A), who: 'b' },
+  remove: { before: async t => { await t.sync.add(A); await t.sync.add(B); }, run: t => t.sync.remove(A), who: 'b' },
+  recover: { before: async t => { await t.sync.add(B); t.cloud.mode = 'lost'; await t.sync.add(A).catch(() => {}); t.cloud.mode = 'ok'; }, run: t => t.sync.recover(t.row().holder), who: 'b' },
+ };
+ let revoked = 0;
+ for (const [name, { before, run, who }] of Object.entries(setups)) for (let step = 0; ; step++) {
+  const t = await setup();
+  await before?.(t);
+  let hit = false, sentAfter = [], left = step;
+  t.fault.each = () => { if (left-- === 0) { hit = true; t.revoke(who); } };
+  t.cloud.onPut = list => { if (hit) sentAfter.push(list); };
+  const outcome = await run(t).then(() => 'ok', e => e.code);
+  t.fault.each = null;
+  if (!hit) break;
+  revoked++;
+  const email = who === 'a' ? A : B, where = `${name} step ${step} ${outcome}`;
+  const view = await t.sync.status();
+  // A write recorded after the revocation may not carry the revoked address.
+  assert.ok(sentAfter.slice(1).every(list => !list.includes(email)), where);
+  if (listed(t.cloud).includes(email)) {
+   assert.notEqual(view.state, 'clean', where);
+   assert.ok(view.pendingRemovals.includes(email), where);
+   await t.sync.remove(email);
+  }
+  assert.ok(!listed(t.cloud).includes(email), where);
+ }
+ assert.ok(revoked > 30, String(revoked));
+});
+test('a revocation between the check and the write sends nothing for that address', async () => {
+ const t = await setup();
+ // The group read happens after the eligibility check and before the write is recorded.
+ t.cloud.onGet = async () => { t.cloud.onGet = null; t.revoke('a'); };
+ await assert.rejects(t.sync.add(A), { code: 'not-approved' });
+ assert.equal(t.cloud.puts, 0);
+ assert.equal(t.row().status, 'idle');
+});
+test('a removal that loses an approval mid-way writes the smaller list', async () => {
+ const t = await setup();
+ await t.sync.add(A); await t.sync.add(B);
+ const sent = [];
+ t.cloud.onGet = async () => { t.cloud.onGet = null; t.fault.at = null; };
+ t.cloud.onPut = list => { sent.push(list); if (sent.length === 1) t.revoke('b'); };
+ assert.equal(await t.sync.remove(A), 'removed');
+ assert.deepEqual(listed(t.cloud), []);
+ assert.equal((await t.sync.status()).state, 'clean');
+});
+test('a status read that overlaps a change is never clean', async () => {
+ const t = await setup();
+ let n = 0;
+ t.cloud.onGet = async () => { t.lite.prepare("UPDATE members SET status=status WHERE id='a'").run(); n++; };
+ assert.equal((await t.sync.status()).state, 'changing');
+ assert.equal(n, 3);
+});
+test('settlement needs current ownership and keeps the record', async () => {
+ const t = await uncertain();
+ await t.sync.recover(t.row().holder);
+ const { op } = (await t.sync.status()).unsettled[0];
+ t.clock.at += 300;
+ // Another caller takes the lock while this one is reading the group.
+ t.cloud.onGet = async () => { t.cloud.onGet = null; t.lite.prepare("UPDATE access_group_state SET holder='other'").run(); };
+ await assert.rejects(t.sync.settle(op), { code: 'changed' });
+ assert.equal((await t.sync.status()).unsettled.length, 1);
+ t.clock.at += 300;
+ await t.sync.reconcile();
+ await t.sync.settle(op);
+ const view = await t.sync.status();
+ assert.deepEqual([view.state, view.unsettled.length, view.acknowledged.map(w => w.op)], ['clean', 0, [op]]);
+});
+test('a member lost by a removal is reported and not re-added without approval', async () => {
+ const t = await setup();
+ await t.sync.add(A); await t.sync.add(B);
+ t.cloud.emails = [sentinel, A];
+ await t.sync.remove(A);
+ const view = await t.sync.status();
+ assert.deepEqual([view.state, view.dropped.map(d => d.email)], ['regrant-review', [B]]);
+ assert.equal(t.lite.prepare('SELECT count(*) AS n FROM access_group_dropped').get().n, 1);
+ await assert.rejects(t.sync.add(B), { code: 'regrant-not-approved' });
+ await t.sync.approveRegrant(B);
+ assert.equal(await t.sync.add(B), 'added');
+ assert.equal((await t.sync.status()).state, 'clean');
+});
+
 test('actual workerd/D1: the lock, guarded batch and RETURNING behave the same', async () => {
  const { Miniflare, NoOpLog, convertV4MiniflareOptions } = await import('miniflare');
  const mf = new Miniflare(convertV4MiniflareOptions({ log: new NoOpLog(), name: 'access-group', compatibilityDate: '2026-10-14', modules: true,
@@ -359,7 +447,7 @@ test('actual workerd/D1: the lock, guarded batch and RETURNING behave the same',
  try {
   const db = await mf.getD1Database('MEMBERS');
   const members = `CREATE TABLE members(id TEXT PRIMARY KEY,recipient TEXT NOT NULL UNIQUE,role TEXT NOT NULL,status TEXT NOT NULL) STRICT;`;
-  for (const text of (members + sql('../schema/access-group.sql')).replace(/--.*$/gm, '').split(';').map(s => s.trim()).filter(Boolean)) await db.prepare(text).run();
+  for (const text of (members + sql('../schema/access-group.sql')).replace(/--.*$/gm, '').split(/;(?!\s*END)/).map(s => s.trim()).filter(Boolean)) await db.prepare(text).run();
   for (const [id, email] of [['a', A], ['b', B]]) await db.prepare("INSERT INTO members VALUES(?,?,'member','pending')").bind(id, email).run();
   let emails = [sentinel];
   const group = { allowed: () => true, members: async () => [...emails], replace: async next => { await new Promise(r => setTimeout(r, 20)); emails = [...next]; } };
