@@ -8,7 +8,7 @@ test('built request form has accessible labels, honest copy, constrained fields 
  for(const id of ['request-name','request-email','request-reason']) {assert.ok(html.includes(`for="${id}"`));assert.ok(html.includes(`id="${id}"`));}
  assert.match(html,/<form[^>]*method="post"[^>]*action="\/api\/membership\/requests"/);
  assert.match(html,/maxlength="500"/);assert.match(html,/name="acknowledgement" type="checkbox" required/);assert.match(html,/role="status" aria-live="polite"/);
- for(const text of ['support@bigsoxstudios.com','not open','Greg personally reviews','proofread','No account','no email','may only hear back','data-persist-theme="false"'])assert.ok(html.includes(text),text);
+ for(const text of ['support@bigsoxstudios.com','invite-only','Greg personally reviews','proofread','creates no account','confirmation email','may only hear back','data-persist-theme="false"'])assert.ok(html.includes(text),text);
  assert.ok(!html.includes("const saved=localStorage"));
  // Default local build intentionally has no real widget key; configured builds may contain it.
  if(!process.env.PUBLIC_TURNSTILE_SITE_KEY) {assert.match(html,/temporarily unavailable/);assert.match(html,/id="request-submit"[^>]*disabled/);assert.ok(!html.includes('src="https://challenges.cloudflare.com'));}
@@ -20,15 +20,15 @@ test('request CSP permits exactly the existing inline theme code, Turnstile fram
  for(const script of scripts)assert.ok(headers.includes(`'sha256-${createHash('sha256').update(script).digest('base64')}'`));
  assert.match(headers,/frame-src https:\/\/challenges.cloudflare.com/);assert.match(headers,/form-action 'self'/);assert.match(headers,/frame-ancestors 'none'/);assert.ok(!headers.includes("script-src 'unsafe-inline'"));
 });
-test('members page links to the request form and describes approved prelaunch onboarding',()=>{
+test('members page links to the request form and describes approved invite-only onboarding',()=>{
  const html=read('dist/members/index.html');
  assert.match(html,/href="\/members\/request\/"/);
  assert.match(html,/Become a Member/);
  assert.match(html,/Membership requests open/);
- assert.match(html,/Member sign-in is not live yet/);
+ assert.match(html,/Sign in to the members area/);
  assert.match(html,/one-time code sent to your approved email/);assert.doesNotMatch(html,/Google sign-in|verified Google account/);
- assert.match(html,/Jellyfin uses its own credentials/);
- assert.match(html,/Member Sign In <small[^>]*>Coming Soon/);
+ assert.match(html,/Jellyfin uses its own password/);
+ assert.match(html,/href="https:\/\/members\.bigsoxstudios\.com\/app"[^>]*>Member Sign In/);
  for(const obsolete of [/future invite-only/,/Google, Apple/,/mandatory multi-factor/])assert.doesNotMatch(html,obsolete);
 });
 test('Wrangler preserves static routing and dedicated production D1 with daily public retention cron; owner configs have no cron and review stays unbound',()=>{

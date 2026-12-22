@@ -1,21 +1,21 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
 const benefits=[
-  {number:'01',icon:'▣',title:'Your media corner',description:'A convenient way to find and launch Jellyfin when your account has been approved. Jellyfin will still use its own library permissions.',note:'Jellyfin · Planned'},
+  {number:'01',icon:'▣',title:'Your media corner',description:'A convenient way to find and launch Jellyfin when your account has been approved. Jellyfin will still use its own library permissions.',note:'Jellyfin · Shared by invitation'},
   {number:'02',icon:'◇',title:'Game-night connections',description:'See when an approved game server is available and find the connection details you need, without digging through messages.',note:'Palworld · Planned'},
   {number:'03',icon:'◷',title:'A clear service check',description:'See simple online, offline, or paused indicators for the services shared with you—without exposing private server controls.',note:'Status · Planned'}
 ];
 const steps=[
   {n:'1',title:'Request membership',body:'Tell Greg a little about yourself and why you would like to join. He personally reviews every request.'},
   {n:'2',title:'Get your welcome',body:'After approval, Greg sets up any shared Jellyfin access manually, then sends one personalized welcome email with instructions.'},
-  {n:'3',title:'Sign in securely',body:'When your Member access is active, sign in using a one-time code sent to your approved email. Jellyfin has a separate login.'}
+  {n:'3',title:'Sign in securely',body:'Sign in with a one-time code sent to your approved email, then set up an authenticator app, passkey, or security key. Jellyfin has a separate login.'}
 ];
 ---
 <BaseLayout title="Members" description="Learn how to request membership in the private Big Sox Studios area for friends and family.">
   <section class="members-hero container" aria-labelledby="members-title">
     <div class="hero-copy">
       <p class="eyebrow">BIG SOX STUDIOS / MEMBERS</p>
-      <p class="status"><span aria-hidden="true"></span> Membership requests open · Portal in development</p>
+      <p class="status"><span aria-hidden="true"></span> Invite only · Membership requests open</p>
       <h1 id="members-title">Good company.<br/><span>A little more access.</span></h1>
       <p class="lead">A private home for friends, family, and approved members of the studio. One spot for shared media, game servers, and simple updates on what's available.</p>
       <div class="hero-actions">
@@ -26,7 +26,7 @@ const steps=[
     <div class="portal-illustration" aria-hidden="true">
       <div class="illus-top"><span class="mini-mark">BSS <strong>●</strong></span><span class="mini-badge">MEMBERS</span></div>
       <div class="illus-greeting"><span>YOUR STUDIO CORNER</span><strong>Welcome in.</strong></div>
-      <div class="illus-grid"><div class="illus-tile"><span>▣</span><strong>Media</strong><small>COMING SOON</small></div><div class="illus-tile"><span>◇</span><strong>Games</strong><small>COMING SOON</small></div><div class="illus-tile wide"><span>◉</span><strong>Service status</strong><small>COMING SOON</small></div></div>
+      <div class="illus-grid"><div class="illus-tile"><span>▣</span><strong>Media</strong><small>FOR MEMBERS</small></div><div class="illus-tile"><span>◇</span><strong>Games</strong><small>COMING SOON</small></div><div class="illus-tile wide"><span>◉</span><strong>Service status</strong><small>COMING SOON</small></div></div>
       <div class="illus-bottom">THE GOOD STUFF, BEHIND THE DOOR <span>↗</span></div>
     </div>
   </section>
@@ -39,7 +39,7 @@ const steps=[
     <div class="benefits">
       {benefits.map((b)=><article class="benefit"><div class="benefit-top"><span class="benefit-icon" aria-hidden="true">{b.icon}</span><span class="number">{b.number}</span></div><h3>{b.title}</h3><p>{b.description}</p><div class="benefit-note">{b.note}</div></article>)}
     </div>
-    <p class="fine-print">Member features are still in development. Service availability may change, and requesting membership doesn't guarantee approval or access to every service.</p>
+    <p class="fine-print">Jellyfin sharing is available to invited members. Game server and status features are still planned. Service availability may change, and requesting membership doesn't guarantee approval or access to every service.</p>
   </section>
 
   <section class="how-band" aria-labelledby="how-title">
@@ -51,7 +51,7 @@ const steps=[
 
   <section id="how-to-join" class="join container" aria-labelledby="join-title">
     <div class="join-card">
-      <div><p class="eyebrow">REQUESTING ACCESS</p><h2 id="join-title">Know someone at the studio?</h2><p>Membership requests are open for friends and family. Greg reviews each application personally. Approval alone does not create a login or send a welcome email; shared Jellyfin access is set up manually first.</p><p><a class="primary-button" href="/members/request/">Become a Member <span aria-hidden="true">↗</span></a></p><p class="join-note"><strong>Member sign-in is not live yet.</strong> After setup and a personal welcome, approved Members will sign in using a one-time email code. Jellyfin uses its own credentials.</p></div>
+      <div><p class="eyebrow">REQUESTING ACCESS</p><h2 id="join-title">Know someone at the studio?</h2><p>Membership requests are open for friends and family. Greg reviews each application personally. Approval alone does not create a login or send a welcome email; shared Jellyfin access is set up manually first.</p><p><a class="primary-button" href="/members/request/">Become a Member <span aria-hidden="true">↗</span></a></p><p class="join-note"><strong>Already invited?</strong> <a href="https://members.bigsoxstudios.com/app">Sign in to the members area</a> with a one-time email code and your extra security check. Jellyfin uses its own password.</p></div>
       <div class="join-stamp" aria-hidden="true"><span>INVITE</span><strong>ONLY</strong><small>SOCKS OPTIONAL</small></div>
     </div>
     <div class="bottom-links"><a href="/">← Back to the studio</a><span>Big Sox Studios · A small studio for big ideas.</span></div>
