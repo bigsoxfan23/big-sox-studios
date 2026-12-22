@@ -25,3 +25,12 @@ CREATE TABLE access_group_log (
  result TEXT NOT NULL,
  at INTEGER NOT NULL
 ) STRICT;
+-- Writes whose arrival could not be confirmed. A late one can still change the group,
+-- so these stay visible until the Owner explicitly settles them.
+CREATE TABLE access_group_unsettled (
+ op TEXT PRIMARY KEY,
+ group_id TEXT NOT NULL,
+ action TEXT NOT NULL,
+ email TEXT NOT NULL,
+ at INTEGER NOT NULL
+) STRICT;
