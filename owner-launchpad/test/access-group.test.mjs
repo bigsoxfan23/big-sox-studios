@@ -20,7 +20,6 @@ function fake({ group = {}, emails = [], put = 'ok' } = {}) {
  return { api, state, puts: () => calls.filter(c => c.method === 'PUT'), calls };
 }
 
-const emails = state => state.include.map(r => r.email.email);
 
 test('writes the exact list once, keeps non-default status and reads it back', async () => {
  const f = fake();
