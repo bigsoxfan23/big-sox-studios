@@ -514,7 +514,7 @@
   },
   "package.json": {
    "baseBlob": "245adc4eddbf1f12a6e125a9e130bc07e884e265",
-   "approvedBlob": "740d922a23ecad93f377ae12f3425d43ae9cc1d4",
+   "approvedBlob": "bf3530292539fdcfb377e983fd5fbd5de13c7dda",
    "changes": [
     {
      "commit": "e2c739410c8d87d4e1d2ba6cf57b7a04d27c7658",
@@ -545,6 +545,12 @@
      "pr": 83,
      "status": "merged to main",
      "subject": "fix(deps): clear npm audit findings without forced upgrades"
+    },
+    {
+     "commit": "843acca80883b0c070c2c084aab88234c37dc1d0",
+     "pr": 89,
+     "status": "pending merge in PR 89",
+     "subject": "fix(deps): clear domutils and postcss-selector-parser advisories"
     }
    ]
   },
