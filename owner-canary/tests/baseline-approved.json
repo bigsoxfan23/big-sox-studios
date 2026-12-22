@@ -110,9 +110,21 @@
     }
    ]
   },
+  "mail-desk/package-lock.json": {
+   "baseBlob": "eeb9c19ff326c019ac0cb27d9d5258ff47572b44",
+   "approvedBlob": "2656dacbd8c935d04b170f6a626bc240b64068a3",
+   "changes": [
+    {
+     "commit": "2bf9849fccc5f678195aca111197a895bd4a4ce6",
+     "pr": 86,
+     "status": "pending owner-approved merge in PR 86",
+     "subject": "Mail Desk: upgrade postal-mime to 4.0.11 (GHSA-f2hq-32vh-53cc)"
+    }
+   ]
+  },
   "mail-desk/package.json": {
    "baseBlob": "a516d47ba495bd58a1b92d69e20eaef878687a4e",
-   "approvedBlob": "3f6ab51318f2f5815c9b8d874f0df7695181b68b",
+   "approvedBlob": "d2f95abb33e3989e92fe7dca7c91b1820c428b16",
    "changes": [
     {
      "commit": "acef98fecc94a93807c93b2f5c3f6da8433beae7",
@@ -125,6 +137,12 @@
      "pr": 34,
      "status": "merged to main",
      "subject": "feat(mail-desk): reversible Archive Trash Restore and Notion folder sync"
+    },
+    {
+     "commit": "2bf9849fccc5f678195aca111197a895bd4a4ce6",
+     "pr": 86,
+     "status": "pending owner-approved merge in PR 86",
+     "subject": "Mail Desk: upgrade postal-mime to 4.0.11 (GHSA-f2hq-32vh-53cc)"
     }
    ]
   },
@@ -208,13 +226,19 @@
   },
   "mail-desk/src/inbound.mjs": {
    "baseBlob": "30211d5db18e64f0186dc7e6a91a48ece78e47a5",
-   "approvedBlob": "f7f37176ad0110935b2e6060ac97eeddc2daf41a",
+   "approvedBlob": "4a3eee9349ec155733a9003604ca811970c16d17",
    "changes": [
     {
      "commit": "1c4c216ee3cb850d1147cb7aab9df945c2b25ce7",
      "pr": 34,
      "status": "merged to main",
      "subject": "feat(mail-desk): reversible Archive Trash Restore and Notion folder sync"
+    },
+    {
+     "commit": "1807276f8fce34aeaee88b0405aed378b09951eb",
+     "pr": 86,
+     "status": "pending owner-approved merge in PR 86",
+     "subject": "Mail Desk: update the pinned-version comment on the collection hook"
     }
    ]
   },
@@ -490,7 +514,7 @@
   },
   "package.json": {
    "baseBlob": "245adc4eddbf1f12a6e125a9e130bc07e884e265",
-   "approvedBlob": "740d922a23ecad93f377ae12f3425d43ae9cc1d4",
+   "approvedBlob": "70b1c0bd9cc1017160ce957d0c2f4fa1cb62d885",
    "changes": [
     {
      "commit": "e2c739410c8d87d4e1d2ba6cf57b7a04d27c7658",
@@ -521,6 +545,18 @@
      "pr": 83,
      "status": "merged to main",
      "subject": "fix(deps): clear npm audit findings without forced upgrades"
+    },
+    {
+     "commit": "843acca80883b0c070c2c084aab88234c37dc1d0",
+     "pr": 89,
+     "status": "pending merge in PR 89",
+     "subject": "fix(deps): clear domutils and postcss-selector-parser advisories"
+    },
+    {
+     "commit": "24f5528f703634587d321bec12891dc913b59c1b",
+     "pr": 89,
+     "status": "pending merge in PR 89",
+     "subject": "fix(deps): use css-select 7 with domutils 4 instead of forcing domutils under css-select 6"
     }
    ]
   },
