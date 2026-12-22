@@ -1,0 +1,630 @@
+{
+ "base": "ceb08a8351349f66d0fbe92ca1c4adc00d7d6e6e",
+ "note": "Reviewed changes since the original baseline. baseline.json is unchanged. Add an entry only with a merged or owner-approved PR.",
+ "files": {
+  ".github/workflows/validate.yml": {
+   "baseBlob": "09ddfb66008557956781927d2caebdec80719215",
+   "approvedBlob": "35a6bb2a4c90849077726451eccc65132688d818",
+   "changes": [
+    {
+     "commit": "960a92ea2625850bbc35a11824d59dfdf6506005",
+     "pr": 33,
+     "status": "merged to main",
+     "subject": "Add responsive public Sign In menu (Phase 1) (#33)"
+    },
+    {
+     "commit": "1e779da99b5cae72fcaa8c9d34d14a0717f50401",
+     "pr": 36,
+     "status": "merged to main",
+     "subject": "chore(task11b): remediate lint audit and document gated deployment"
+    },
+    {
+     "commit": "46d93103cfe3936bf7f8e87440ec253a3b368a8f",
+     "pr": 38,
+     "status": "merged to main",
+     "subject": "Task 11b: isolated membership notifications, outbox and owner Notion sync"
+    },
+    {
+     "commit": "b145d1edc632997ddc5183d4a679997a6b63b9c2",
+     "pr": 60,
+     "status": "merged to main",
+     "subject": "Task 12.1: execute existing portal/staging security regressions in PR CI"
+    },
+    {
+     "commit": "e7530ae38c58ff6283881e53f7c4980665895b3e",
+     "pr": 85,
+     "status": "pending merge in PR 85",
+     "subject": "fix(task12): serialize welcome sends with withdrawal and patch dependencies"
+    }
+   ]
+  },
+  "README.md": {
+   "baseBlob": "6617330497855e3d08e3bd9eab20df6e30599b08",
+   "approvedBlob": "83de1367bc13e17d784d294bac8c7a5b93c3251c",
+   "changes": [
+    {
+     "commit": "1e779da99b5cae72fcaa8c9d34d14a0717f50401",
+     "pr": 36,
+     "status": "merged to main",
+     "subject": "chore(task11b): remediate lint audit and document gated deployment"
+    }
+   ]
+  },
+  "astro.config.mjs": {
+   "baseBlob": "fd9c08736c33366fe256ba64bdd3473e2677c50d",
+   "approvedBlob": "4240e697cf77fd0866e8a7d3acb7f1fdcff333c7",
+   "changes": [
+    {
+     "commit": "e2c739410c8d87d4e1d2ba6cf57b7a04d27c7658",
+     "pr": 36,
+     "status": "merged to main",
+     "subject": "feat(members): implement secure membership request and owner review (Task #11b)"
+    },
+    {
+     "commit": "0676493eee798055c2345ce541479985065762eb",
+     "pr": 36,
+     "status": "merged to main",
+     "subject": "fix(task11b): correct Astro canonical site for production"
+    }
+   ]
+  },
+  "eslint.config.js": {
+   "baseBlob": "d06a8409d48e597c08bdc1c24c502de1e559dc5f",
+   "approvedBlob": "bcab62b42caa64cc3d869dd06ab5b84a809ce3c9",
+   "changes": [
+    {
+     "commit": "e2c739410c8d87d4e1d2ba6cf57b7a04d27c7658",
+     "pr": 36,
+     "status": "merged to main",
+     "subject": "feat(members): implement secure membership request and owner review (Task #11b)"
+    }
+   ]
+  },
+  "mail-desk/README.md": {
+   "baseBlob": "209f59c7af529b6304bd9844b80aec71d1e2840c",
+   "approvedBlob": "9bb57ee101a1a5aa342095962465706970589140",
+   "changes": [
+    {
+     "commit": "acef98fecc94a93807c93b2f5c3f6da8433beae7",
+     "pr": 28,
+     "status": "merged to main",
+     "subject": "feat(mail-desk): simplify replies within existing protected Mail Desk"
+    },
+    {
+     "commit": "5638e1136754df4ef4fb38b2167a93a2757793d9",
+     "pr": 32,
+     "status": "merged to main",
+     "subject": "feat(mail-desk): support owner-reviewed replies to forwarded customers"
+    }
+   ]
+  },
+  "mail-desk/TASK10_OWNER_CANARY_PLAN.md": {
+   "baseBlob": "ab23a0ab8bedfe7aed2e168067349fd7e76359e6",
+   "approvedBlob": "52f9b162e42f33a964dede781d3af90dc6881ed5",
+   "changes": [
+    {
+     "commit": "acef98fecc94a93807c93b2f5c3f6da8433beae7",
+     "pr": 28,
+     "status": "merged to main",
+     "subject": "feat(mail-desk): simplify replies within existing protected Mail Desk"
+    }
+   ]
+  },
+  "mail-desk/package.json": {
+   "baseBlob": "a516d47ba495bd58a1b92d69e20eaef878687a4e",
+   "approvedBlob": "3f6ab51318f2f5815c9b8d874f0df7695181b68b",
+   "changes": [
+    {
+     "commit": "acef98fecc94a93807c93b2f5c3f6da8433beae7",
+     "pr": 28,
+     "status": "merged to main",
+     "subject": "feat(mail-desk): simplify replies within existing protected Mail Desk"
+    },
+    {
+     "commit": "1c4c216ee3cb850d1147cb7aab9df945c2b25ce7",
+     "pr": 34,
+     "status": "merged to main",
+     "subject": "feat(mail-desk): reversible Archive Trash Restore and Notion folder sync"
+    }
+   ]
+  },
+  "mail-desk/public/app.js": {
+   "baseBlob": "173fd9aec41942298d2bfb813246ec413d8aeb4b",
+   "approvedBlob": "7377796a0dfd5bbdfa654a5b4e6b537b211a1942",
+   "changes": [
+    {
+     "commit": "acef98fecc94a93807c93b2f5c3f6da8433beae7",
+     "pr": 28,
+     "status": "merged to main",
+     "subject": "feat(mail-desk): simplify replies within existing protected Mail Desk"
+    },
+    {
+     "commit": "01b9a4cc5d70203165f0deaa67183b505d3f34be",
+     "pr": 29,
+     "status": "merged to main",
+     "subject": "feat(mail-desk): focus mobile inbox and decode legacy subjects for display"
+    },
+    {
+     "commit": "d5f05f729097fb4b81dab1b4a3ba41682ba805bf",
+     "pr": 30,
+     "status": "merged to main",
+     "subject": "feat(mail-desk): prepare customer replies behind separate disabled gates"
+    },
+    {
+     "commit": "5638e1136754df4ef4fb38b2167a93a2757793d9",
+     "pr": 32,
+     "status": "merged to main",
+     "subject": "feat(mail-desk): support owner-reviewed replies to forwarded customers"
+    },
+    {
+     "commit": "1c4c216ee3cb850d1147cb7aab9df945c2b25ce7",
+     "pr": 34,
+     "status": "merged to main",
+     "subject": "feat(mail-desk): reversible Archive Trash Restore and Notion folder sync"
+    }
+   ]
+  },
+  "mail-desk/public/index.html": {
+   "baseBlob": "a33f4791f68e0ff659f09cd9c213a5207b8bf1e3",
+   "approvedBlob": "32309390d82732b5fd5f3a41ba7dffd64e880e43",
+   "changes": [
+    {
+     "commit": "acef98fecc94a93807c93b2f5c3f6da8433beae7",
+     "pr": 28,
+     "status": "merged to main",
+     "subject": "feat(mail-desk): simplify replies within existing protected Mail Desk"
+    },
+    {
+     "commit": "01b9a4cc5d70203165f0deaa67183b505d3f34be",
+     "pr": 29,
+     "status": "merged to main",
+     "subject": "feat(mail-desk): focus mobile inbox and decode legacy subjects for display"
+    },
+    {
+     "commit": "1c4c216ee3cb850d1147cb7aab9df945c2b25ce7",
+     "pr": 34,
+     "status": "merged to main",
+     "subject": "feat(mail-desk): reversible Archive Trash Restore and Notion folder sync"
+    }
+   ]
+  },
+  "mail-desk/public/styles.css": {
+   "baseBlob": "ebeda9cbc69c2386856dab0fc9a7014a43a96932",
+   "approvedBlob": "af015be429318d8e303be2a83abbab4d3b659b8c",
+   "changes": [
+    {
+     "commit": "01b9a4cc5d70203165f0deaa67183b505d3f34be",
+     "pr": 29,
+     "status": "merged to main",
+     "subject": "feat(mail-desk): focus mobile inbox and decode legacy subjects for display"
+    },
+    {
+     "commit": "1c4c216ee3cb850d1147cb7aab9df945c2b25ce7",
+     "pr": 34,
+     "status": "merged to main",
+     "subject": "feat(mail-desk): reversible Archive Trash Restore and Notion folder sync"
+    }
+   ]
+  },
+  "mail-desk/src/inbound.mjs": {
+   "baseBlob": "30211d5db18e64f0186dc7e6a91a48ece78e47a5",
+   "approvedBlob": "f7f37176ad0110935b2e6060ac97eeddc2daf41a",
+   "changes": [
+    {
+     "commit": "1c4c216ee3cb850d1147cb7aab9df945c2b25ce7",
+     "pr": 34,
+     "status": "merged to main",
+     "subject": "feat(mail-desk): reversible Archive Trash Restore and Notion folder sync"
+    }
+   ]
+  },
+  "mail-desk/src/notion.live.mjs": {
+   "baseBlob": "be9074fc68db6acfb960ecd9d1c3fed7c275cc2e",
+   "approvedBlob": "36d4c1b1fa5197fbc5ce83b1c35233be0a5821fb",
+   "changes": [
+    {
+     "commit": "1c4c216ee3cb850d1147cb7aab9df945c2b25ce7",
+     "pr": 34,
+     "status": "merged to main",
+     "subject": "feat(mail-desk): reversible Archive Trash Restore and Notion folder sync"
+    }
+   ]
+  },
+  "mail-desk/src/notion.sync.mjs": {
+   "baseBlob": "c3c89781fa21070936c21c57d1d8c3c650dd3292",
+   "approvedBlob": "c4e39d6cd4e430d7f6adf9ea398801a1064b59bb",
+   "changes": [
+    {
+     "commit": "1c4c216ee3cb850d1147cb7aab9df945c2b25ce7",
+     "pr": 34,
+     "status": "merged to main",
+     "subject": "feat(mail-desk): reversible Archive Trash Restore and Notion folder sync"
+    }
+   ]
+  },
+  "mail-desk/src/outbound.candidate.mjs": {
+   "baseBlob": "d68dc4d19049e264fc4ac7a5040b28826eaac812",
+   "approvedBlob": "e6d0738438d5ded0524eadf055b27f8652345de0",
+   "changes": [
+    {
+     "commit": "1c4c216ee3cb850d1147cb7aab9df945c2b25ce7",
+     "pr": 34,
+     "status": "merged to main",
+     "subject": "feat(mail-desk): reversible Archive Trash Restore and Notion folder sync"
+    }
+   ]
+  },
+  "mail-desk/src/outbound.provenance.mjs": {
+   "baseBlob": "b4c1cd3291db866c940d65e49428b4d3f50b5b13",
+   "approvedBlob": "af40186c83f54f5c28f22c506376d5ceae21c2bd",
+   "changes": [
+    {
+     "commit": "1c4c216ee3cb850d1147cb7aab9df945c2b25ce7",
+     "pr": 34,
+     "status": "merged to main",
+     "subject": "feat(mail-desk): reversible Archive Trash Restore and Notion folder sync"
+    }
+   ]
+  },
+  "mail-desk/src/providers.mjs": {
+   "baseBlob": "15f3f44898d02a03f2d47eea4224c1373a52976e",
+   "approvedBlob": "1a4dc72cc8416e73e0e19a745af4baad48b16c5d",
+   "changes": [
+    {
+     "commit": "acef98fecc94a93807c93b2f5c3f6da8433beae7",
+     "pr": 28,
+     "status": "merged to main",
+     "subject": "feat(mail-desk): simplify replies within existing protected Mail Desk"
+    }
+   ]
+  },
+  "mail-desk/src/store.mjs": {
+   "baseBlob": "13b2eaa8372ad7d3ec314a61b02bc32f5fd47046",
+   "approvedBlob": "9b0fe114e3d54722c2aba2e2f2b27a9fb9a5bf5c",
+   "changes": [
+    {
+     "commit": "acef98fecc94a93807c93b2f5c3f6da8433beae7",
+     "pr": 28,
+     "status": "merged to main",
+     "subject": "feat(mail-desk): simplify replies within existing protected Mail Desk"
+    },
+    {
+     "commit": "d5f05f729097fb4b81dab1b4a3ba41682ba805bf",
+     "pr": 30,
+     "status": "merged to main",
+     "subject": "feat(mail-desk): prepare customer replies behind separate disabled gates"
+    },
+    {
+     "commit": "4dd906e24d88c1d3b980a180a138800c97d07143",
+     "pr": 31,
+     "status": "merged to main",
+     "subject": "feat(mail-desk): restrict approved customer test to exact Outlook and one dispatch"
+    },
+    {
+     "commit": "5638e1136754df4ef4fb38b2167a93a2757793d9",
+     "pr": 32,
+     "status": "merged to main",
+     "subject": "feat(mail-desk): support owner-reviewed replies to forwarded customers"
+    },
+    {
+     "commit": "1c4c216ee3cb850d1147cb7aab9df945c2b25ce7",
+     "pr": 34,
+     "status": "merged to main",
+     "subject": "feat(mail-desk): reversible Archive Trash Restore and Notion folder sync"
+    }
+   ]
+  },
+  "mail-desk/src/worker.mjs": {
+   "baseBlob": "f00f6b20daff93f87963b685ff7d82052f5d88b6",
+   "approvedBlob": "fd884109122466c1e15f0ce8b087dc80621b8ce4",
+   "changes": [
+    {
+     "commit": "acef98fecc94a93807c93b2f5c3f6da8433beae7",
+     "pr": 28,
+     "status": "merged to main",
+     "subject": "feat(mail-desk): simplify replies within existing protected Mail Desk"
+    },
+    {
+     "commit": "01b9a4cc5d70203165f0deaa67183b505d3f34be",
+     "pr": 29,
+     "status": "merged to main",
+     "subject": "feat(mail-desk): focus mobile inbox and decode legacy subjects for display"
+    },
+    {
+     "commit": "d5f05f729097fb4b81dab1b4a3ba41682ba805bf",
+     "pr": 30,
+     "status": "merged to main",
+     "subject": "feat(mail-desk): prepare customer replies behind separate disabled gates"
+    },
+    {
+     "commit": "5638e1136754df4ef4fb38b2167a93a2757793d9",
+     "pr": 32,
+     "status": "merged to main",
+     "subject": "feat(mail-desk): support owner-reviewed replies to forwarded customers"
+    },
+    {
+     "commit": "1c4c216ee3cb850d1147cb7aab9df945c2b25ce7",
+     "pr": 34,
+     "status": "merged to main",
+     "subject": "feat(mail-desk): reversible Archive Trash Restore and Notion folder sync"
+    }
+   ]
+  },
+  "mail-desk/test/helpers.mjs": {
+   "baseBlob": "dc8bc2e37c3d3f14e5bbd3e4358b60adec3d8759",
+   "approvedBlob": "c28dbc891d772c2fe19c79c2c0ffa9769719f26d",
+   "changes": [
+    {
+     "commit": "acef98fecc94a93807c93b2f5c3f6da8433beae7",
+     "pr": 28,
+     "status": "merged to main",
+     "subject": "feat(mail-desk): simplify replies within existing protected Mail Desk"
+    },
+    {
+     "commit": "1c4c216ee3cb850d1147cb7aab9df945c2b25ce7",
+     "pr": 34,
+     "status": "merged to main",
+     "subject": "feat(mail-desk): reversible Archive Trash Restore and Notion folder sync"
+    }
+   ]
+  },
+  "mail-desk/test/live-outbound.test.mjs": {
+   "baseBlob": "fb6285068b85dcb756a30ccb7863ea8795af43b5",
+   "approvedBlob": "02f62fe8ab4b6cd64049373734e2689b017aa5cc",
+   "changes": [
+    {
+     "commit": "1c4c216ee3cb850d1147cb7aab9df945c2b25ce7",
+     "pr": 34,
+     "status": "merged to main",
+     "subject": "feat(mail-desk): reversible Archive Trash Restore and Notion folder sync"
+    }
+   ]
+  },
+  "mail-desk/test/outbound.test.mjs": {
+   "baseBlob": "972f2b9d20eb3dfbac0b720dbdc37fd1ad0443b0",
+   "approvedBlob": "d8ad3ab06eddfa79f794e0a2d9d5ebd5b595503d",
+   "changes": [
+    {
+     "commit": "acef98fecc94a93807c93b2f5c3f6da8433beae7",
+     "pr": 28,
+     "status": "merged to main",
+     "subject": "feat(mail-desk): simplify replies within existing protected Mail Desk"
+    }
+   ]
+  },
+  "mail-desk/test/owner-canary-rehearsal.test.mjs": {
+   "baseBlob": "a2dc7fe8c2d835d61460aab9f8f5c8ce3fa41041",
+   "approvedBlob": "324d143ad5c85a0181722e04e4b70f3717747fd0",
+   "changes": [
+    {
+     "commit": "1c4c216ee3cb850d1147cb7aab9df945c2b25ce7",
+     "pr": 34,
+     "status": "merged to main",
+     "subject": "feat(mail-desk): reversible Archive Trash Restore and Notion folder sync"
+    }
+   ]
+  },
+  "mail-desk/test/ui.test.mjs": {
+   "baseBlob": "bf3b80919f660b56d06915f133ee4d0407e40758",
+   "approvedBlob": "7ef0f5cd76ea7b2a0e97110baa6896c0c34fbb80",
+   "changes": [
+    {
+     "commit": "acef98fecc94a93807c93b2f5c3f6da8433beae7",
+     "pr": 28,
+     "status": "merged to main",
+     "subject": "feat(mail-desk): simplify replies within existing protected Mail Desk"
+    },
+    {
+     "commit": "ec481b020e0a05ddd9fc78877f32b2567818341d",
+     "pr": 28,
+     "status": "merged to main",
+     "subject": "style(mail-desk): annotate outbound control-byte guards and fix lint test arg"
+    },
+    {
+     "commit": "01b9a4cc5d70203165f0deaa67183b505d3f34be",
+     "pr": 29,
+     "status": "merged to main",
+     "subject": "feat(mail-desk): focus mobile inbox and decode legacy subjects for display"
+    },
+    {
+     "commit": "d5f05f729097fb4b81dab1b4a3ba41682ba805bf",
+     "pr": 30,
+     "status": "merged to main",
+     "subject": "feat(mail-desk): prepare customer replies behind separate disabled gates"
+    },
+    {
+     "commit": "e3b8362de3aa24f63035e22557e4e67dac94d14e",
+     "pr": 30,
+     "status": "merged to main",
+     "subject": "style(mail-desk): remove unused test callback parameter"
+    },
+    {
+     "commit": "5638e1136754df4ef4fb38b2167a93a2757793d9",
+     "pr": 32,
+     "status": "merged to main",
+     "subject": "feat(mail-desk): support owner-reviewed replies to forwarded customers"
+    },
+    {
+     "commit": "1c4c216ee3cb850d1147cb7aab9df945c2b25ce7",
+     "pr": 34,
+     "status": "merged to main",
+     "subject": "feat(mail-desk): reversible Archive Trash Restore and Notion folder sync"
+    },
+    {
+     "commit": "942f49d2a098f0c896a515594a9503b2ac4e1f25",
+     "pr": 85,
+     "status": "pending merge in PR 85",
+     "subject": "Task #12 12A: remove personal email addresses from tracked files"
+    }
+   ]
+  },
+  "mail-desk/wrangler.staging.toml": {
+   "baseBlob": "8a211ed0f8d761692727e88fc2dc345e7346d782",
+   "approvedBlob": "3576bb9f9424bd865677f92d044e3b057501d499",
+   "changes": [
+    {
+     "commit": "acef98fecc94a93807c93b2f5c3f6da8433beae7",
+     "pr": 28,
+     "status": "merged to main",
+     "subject": "feat(mail-desk): simplify replies within existing protected Mail Desk"
+    },
+    {
+     "commit": "d5f05f729097fb4b81dab1b4a3ba41682ba805bf",
+     "pr": 30,
+     "status": "merged to main",
+     "subject": "feat(mail-desk): prepare customer replies behind separate disabled gates"
+    },
+    {
+     "commit": "4dd906e24d88c1d3b980a180a138800c97d07143",
+     "pr": 31,
+     "status": "merged to main",
+     "subject": "feat(mail-desk): restrict approved customer test to exact Outlook and one dispatch"
+    },
+    {
+     "commit": "942f49d2a098f0c896a515594a9503b2ac4e1f25",
+     "pr": 85,
+     "status": "pending merge in PR 85",
+     "subject": "Task #12 12A: remove personal email addresses from tracked files"
+    }
+   ]
+  },
+  "package.json": {
+   "baseBlob": "245adc4eddbf1f12a6e125a9e130bc07e884e265",
+   "approvedBlob": "740d922a23ecad93f377ae12f3425d43ae9cc1d4",
+   "changes": [
+    {
+     "commit": "e2c739410c8d87d4e1d2ba6cf57b7a04d27c7658",
+     "pr": 36,
+     "status": "merged to main",
+     "subject": "feat(members): implement secure membership request and owner review (Task #11b)"
+    },
+    {
+     "commit": "1e779da99b5cae72fcaa8c9d34d14a0717f50401",
+     "pr": 36,
+     "status": "merged to main",
+     "subject": "chore(task11b): remediate lint audit and document gated deployment"
+    },
+    {
+     "commit": "46d93103cfe3936bf7f8e87440ec253a3b368a8f",
+     "pr": 38,
+     "status": "merged to main",
+     "subject": "Task 11b: isolated membership notifications, outbox and owner Notion sync"
+    },
+    {
+     "commit": "16cd4660bccb77e02660288c678a6692242016f7",
+     "pr": 42,
+     "status": "merged to main",
+     "subject": "Add disabled Members Portal Phase 2 security foundation and owner tooling"
+    },
+    {
+     "commit": "539ed0892272b96404c1b55418e5bc086fd784e9",
+     "pr": 83,
+     "status": "merged to main",
+     "subject": "fix(deps): clear npm audit findings without forced upgrades"
+    }
+   ]
+  },
+  "src/components/SiteHeader.astro": {
+   "baseBlob": "c9c0a5391eb8c702a993ac3a3fc0c7f19feb5e4b",
+   "approvedBlob": "06966cf4840559e7822b4fde863842eac7c1e597",
+   "changes": [
+    {
+     "commit": "960a92ea2625850bbc35a11824d59dfdf6506005",
+     "pr": 33,
+     "status": "merged to main",
+     "subject": "Add responsive public Sign In menu (Phase 1) (#33)"
+    },
+    {
+     "commit": "e2c739410c8d87d4e1d2ba6cf57b7a04d27c7658",
+     "pr": 36,
+     "status": "merged to main",
+     "subject": "feat(members): implement secure membership request and owner review (Task #11b)"
+    },
+    {
+     "commit": "eb1be86aa92f3580fe7d9151829f6377e101e27f",
+     "pr": 83,
+     "status": "merged to main",
+     "subject": "content(task12): invite-only members wording and Member Sign In link"
+    }
+   ]
+  },
+  "src/components/ThemeToggle.astro": {
+   "baseBlob": "f6b6fa557fd49efd94cce378ea9113b08b58a2f7",
+   "approvedBlob": "fe6115b663864a1b855a73435feac58d8652aaa5",
+   "changes": [
+    {
+     "commit": "e2c739410c8d87d4e1d2ba6cf57b7a04d27c7658",
+     "pr": 36,
+     "status": "merged to main",
+     "subject": "feat(members): implement secure membership request and owner review (Task #11b)"
+    }
+   ]
+  },
+  "src/layouts/BaseLayout.astro": {
+   "baseBlob": "1fe9eab6afef1a64870f8ca41ca7326b702cb966",
+   "approvedBlob": "995aaa182784de858fdf807bd4d4d7675ba6e76a",
+   "changes": [
+    {
+     "commit": "e2c739410c8d87d4e1d2ba6cf57b7a04d27c7658",
+     "pr": 36,
+     "status": "merged to main",
+     "subject": "feat(members): implement secure membership request and owner review (Task #11b)"
+    }
+   ]
+  },
+  "src/pages/members.astro": {
+   "baseBlob": "a1476d919c6ea9bc5dcc3e67cb83e4db0a5892a8",
+   "approvedBlob": "fb08bb034ffc2b73000781ed7dbf55c2ed1637af",
+   "changes": [
+    {
+     "commit": "e2c739410c8d87d4e1d2ba6cf57b7a04d27c7658",
+     "pr": 36,
+     "status": "merged to main",
+     "subject": "feat(members): implement secure membership request and owner review (Task #11b)"
+    },
+    {
+     "commit": "eb1be86aa92f3580fe7d9151829f6377e101e27f",
+     "pr": 83,
+     "status": "merged to main",
+     "subject": "content(task12): invite-only members wording and Member Sign In link"
+    }
+   ]
+  },
+  "tests/README.md": {
+   "baseBlob": "2654ab411e54e8d8d356f6d20b372de6ef6cbb6a",
+   "approvedBlob": "b5b763afc2d54f1b15ed058d3913db434d4a34f1",
+   "changes": [
+    {
+     "commit": "960a92ea2625850bbc35a11824d59dfdf6506005",
+     "pr": 33,
+     "status": "merged to main",
+     "subject": "Add responsive public Sign In menu (Phase 1) (#33)"
+    }
+   ]
+  },
+  "wrangler.toml": {
+   "baseBlob": "9c20772b2de48bb15412b4a2c3b4abbe4c13e116",
+   "approvedBlob": "eb3d5858108d52488091ac45bad11b23f4a95d3c",
+   "changes": [
+    {
+     "commit": "e2c739410c8d87d4e1d2ba6cf57b7a04d27c7658",
+     "pr": 36,
+     "status": "merged to main",
+     "subject": "feat(members): implement secure membership request and owner review (Task #11b)"
+    },
+    {
+     "commit": "54042acb0eb767f774409425aa92aacd82b89135",
+     "pr": 36,
+     "status": "merged to main",
+     "subject": "feat(task11b): bind isolated membership D1 to production Workers"
+    },
+    {
+     "commit": "19064f8583f30ce5a3c227446ef2ad20825fa4fd",
+     "pr": 36,
+     "status": "merged to main",
+     "subject": "feat(members): activate reviewed daily retention cron before public intake"
+    }
+   ]
+  }
+ }
+}

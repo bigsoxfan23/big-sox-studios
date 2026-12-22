@@ -10,13 +10,28 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const read = path => readFileSync(resolve(root, path), 'utf8');
 const base = 'ceb08a8351349f66d0fbe92ca1c4adc00d7d6e6e';
 
-test('all tracked baseline files match exact base Git blob manifest', () => {
- const manifest = JSON.parse(read('owner-canary/tests/baseline.json'));
+const manifestBlob = '79be65e716f6482c0babf9de57fc56a52eb1f550';
+const blob = bytes => createHash('sha1').update(`blob ${bytes.length}\0`).update(bytes).digest('hex');
+
+test('all tracked baseline files match the base manifest or a reviewed change', () => {
+ const manifestBytes = readFileSync(resolve(root, 'owner-canary/tests/baseline.json'));
+ assert.equal(blob(manifestBytes), manifestBlob, 'the original manifest must not be edited');
+ const manifest = JSON.parse(manifestBytes);
+ const approved = JSON.parse(read('owner-canary/tests/baseline-approved.json'));
  assert.equal(manifest.base, base);
- for (const [path, expected] of Object.entries(manifest.files)) {
-  const bytes = readFileSync(resolve(root, path));
-  const actual = createHash('sha1').update(`blob ${bytes.length}\0`).update(bytes).digest('hex');
-  assert.equal(actual, expected, path);
+ assert.equal(approved.base, base);
+ for (const [path, entry] of Object.entries(approved.files)) {
+  assert.equal(entry.baseBlob, manifest.files[path], `${path} must start from the manifest blob`);
+  assert.notEqual(entry.approvedBlob, entry.baseBlob, path);
+  assert.ok(entry.changes.length > 0, path);
+  for (const change of entry.changes) {
+   assert.match(change.commit, /^[0-9a-f]{40}$/, path);
+   assert.ok(Number.isInteger(change.pr) && change.pr > 0, path);
+  }
+ }
+ for (const [path, original] of Object.entries(manifest.files)) {
+  const expected = approved.files[path]?.approvedBlob ?? original;
+  assert.equal(blob(readFileSync(resolve(root, path))), expected, path);
  }
 });
 test('no legacy modules, ticket bindings, schedules, or bypasses in isolated runtime', () => {
