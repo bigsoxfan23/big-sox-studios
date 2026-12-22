@@ -4,8 +4,11 @@ import { readFile } from 'node:fs/promises';
 import { fixture } from './helpers.mjs';
 import { customerReplies, replyPolicy, prepareReply, sendReply } from '../src/reply.resend.mjs';
 import { claimSend } from '../src/store.mjs';
+import { sha256 } from '../src/pin.mjs';
+globalThis.BSS_TEST_OWNER_PIN = sha256('owner@example.invalid');
+globalThis.BSS_TEST_TESTER_PIN = sha256('tester@example.invalid');
 const migration = await readFile(new URL('../migrations/0005_simple_replies.sql', import.meta.url), 'utf8');
-const owner = 'fridman.greg@gmail.com', customer = 'Customer+Ticket@external.example.test';
+const owner = 'owner@example.invalid', customer = 'Customer+Ticket@external.example.test';
 const ownerEnv = { DEPLOYMENT_STAGE:'staging', SEND_MODE:'live', ALLOW_REAL_SEND:'true', MAILDESK_REPLY_ACTIVATION:'owner-self-v1', MAILDESK_RECIPIENT_ALLOWLIST:JSON.stringify([owner]), OWNER_EMAIL:owner, RESEND_API_KEY:'re_OFFLINE_SYNTHETIC_NOT_A_REAL_KEY_0000' };
 const env = { ...ownerEnv, MAILDESK_REPLY_ACTIVATION:'owner-reviewed-customers-v2', MAILDESK_CUSTOMER_REPLIES:'enabled', MAILDESK_CUSTOMER_RECIPIENT_POLICY:'exact-forwarded-requester-v2', MAILDESK_CUSTOMER_TEST_RECIPIENT:'', MAILDESK_CUSTOMER_TEST_EXPIRES_AT:'' };
 const snapshot = recipient => ({ id:crypto.randomUUID(), sender:'support@bigsoxstudios.com', recipient, subject:'Exact subject', body:'Exact plain text <script>inert</script>' });
@@ -149,10 +152,11 @@ test('repository customer defaults remain explicitly closed alongside the owner 
  assert.match(config,/^MAILDESK_CUSTOMER_REPLIES = "off"$/m);
  assert.match(config,/^MAILDESK_CUSTOMER_RECIPIENT_POLICY = "off"$/m);
  assert.match(config,/^MAILDESK_REPLY_ACTIVATION = "off"$/m);
- assert.ok(config.includes(`MAILDESK_RECIPIENT_ALLOWLIST = '${JSON.stringify([owner])}'`));
+ assert.doesNotMatch(config,/^(MAILDESK_RECIPIENT_ALLOWLIST|OWNER_EMAIL) = /m);
+ assert.match(config,/^keep_vars = true$/m);
 });
 
-const temporary = {...env, MAILDESK_REPLY_ACTIVATION:'owner-reviewed-customers-v1', MAILDESK_CUSTOMER_RECIPIENT_POLICY:'exact-forwarded-requester-v1', MAILDESK_CUSTOMER_TEST_RECIPIENT:'greg.fridman@outlook.com', MAILDESK_CUSTOMER_TEST_EXPIRES_AT:String(Math.floor(Date.now()/1000)+3600)};
+const temporary = {...env, MAILDESK_REPLY_ACTIVATION:'owner-reviewed-customers-v1', MAILDESK_CUSTOMER_RECIPIENT_POLICY:'exact-forwarded-requester-v1', MAILDESK_CUSTOMER_TEST_RECIPIENT:'tester@example.invalid', MAILDESK_CUSTOMER_TEST_EXPIRES_AT:String(Math.floor(Date.now()/1000)+3600)};
 for (const field of ['MAILDESK_CUSTOMER_TEST_RECIPIENT','MAILDESK_CUSTOMER_TEST_EXPIRES_AT']) for (const value of [undefined,' ','stale','0']) test(`permanent mode requires explicitly empty ${field}: ${String(value)}`,()=>{
  const changed={...env,[field]:value};assert.equal(replyPolicy(changed),'off');assert.throws(()=>prepareReply(snapshot(customer),changed));
 });
@@ -181,7 +185,7 @@ for(const from of ['owner-self-v1','owner-reviewed-customers-v1','owner-reviewed
  t.mock.timers.enable({apis:['Date'],now:1792454400000});
  const settings=policy=>policy==='owner-self-v1'?ownerEnv:policy==='owner-reviewed-customers-v1'?{...temporary,MAILDESK_CUSTOMER_TEST_EXPIRES_AT:String(Math.floor(Date.now()/1000)+3600)}:env;
  const f=await setup(t,{settings:settings(from)});
- const recipient=from==='owner-self-v1'?owner:from==='owner-reviewed-customers-v1'?'greg.fridman@outlook.com':customer;
+ const recipient=from==='owner-self-v1'?owner:from==='owner-reviewed-customers-v1'?'tester@example.invalid':customer;
  f.DB.sqlite.prepare('UPDATE cases SET requester_email=?').run(recipient);f.DB.sqlite.prepare('UPDATE email_receipts SET envelope_from=?').run(recipient);
  const r=await f.review(f.id);Object.assign(f.env,settings(to));assert.equal((await f.send(r)).status,403);assert.equal(f.wireCalls(),0);
 });
@@ -199,7 +203,7 @@ test('v2 preserves ten minute expiration and rejects expired approval',async t=>
  assert.equal((await f.send(r)).status,409);assert.equal(f.wireCalls(),0);
 });
 test('v2 preparation cannot cross into temporary policy',async()=>{
- const p=prepareReply(snapshot('greg.fridman@outlook.com'),env);
+ const p=prepareReply(snapshot('tester@example.invalid'),env);
  await assert.rejects(sendReply(p,temporary,async()=>{},async()=>assert.fail('no network')),/reply_preflight_rejected/);
 });
 test('literal mixed-case requester is preserved and normalization is not accepted',async t=>{
@@ -230,14 +234,14 @@ for(const field of ['subject','body']) for(const value of ['bad\0hidden',field==
 test('temporary Outlook v1 global single-send cap remains across distinct cases',async t=>{
  t.mock.timers.enable({apis:['Date'],now:1792454400000});
  const settings={...temporary,MAILDESK_CUSTOMER_TEST_EXPIRES_AT:String(Math.floor(Date.now()/1000)+3600)};
- const f=await setup(t,{settings});const address='greg.fridman@outlook.com';
+ const f=await setup(t,{settings});const address='tester@example.invalid';
  const first=await f.inbound(address,'support@bigsoxstudios.com',{'message-id':'<outlook-one@example.test>'});
  const second=await f.inbound(address,'support@bigsoxstudios.com',{'message-id':'<outlook-two@example.test>'});
  const a=await f.review(first),b=await f.review(second);
  const send=r=>f.request(`/api/cases/${r.caseId}/send`,{intentId:r.id,approval:r.approval,confirmed:true});
  assert.equal((await (await send(a)).json()).status,'sent');assert.equal((await send(b)).status,409);assert.equal(f.wireCalls(),1);
 });
-for(const [field,value] of Object.entries({MAILDESK_CUSTOMER_REPLIES:'off',MAILDESK_CUSTOMER_RECIPIENT_POLICY:'exact-forwarded-requester-v1',MAILDESK_CUSTOMER_TEST_RECIPIENT:'greg.fridman@outlook.com',MAILDESK_CUSTOMER_TEST_EXPIRES_AT:'0',MAILDESK_RECIPIENT_ALLOWLIST:'[]',ALLOW_REAL_SEND:'false',SEND_MODE:'mock',DEPLOYMENT_STAGE:'production',RESEND_API_KEY:undefined,CSRF_SECRET:undefined})) test(`v2 config changed after review fails closed: ${field}`,async t=>{
+for(const [field,value] of Object.entries({MAILDESK_CUSTOMER_REPLIES:'off',MAILDESK_CUSTOMER_RECIPIENT_POLICY:'exact-forwarded-requester-v1',MAILDESK_CUSTOMER_TEST_RECIPIENT:'tester@example.invalid',MAILDESK_CUSTOMER_TEST_EXPIRES_AT:'0',MAILDESK_RECIPIENT_ALLOWLIST:'[]',ALLOW_REAL_SEND:'false',SEND_MODE:'mock',DEPLOYMENT_STAGE:'production',RESEND_API_KEY:undefined,CSRF_SECRET:undefined})) test(`v2 config changed after review fails closed: ${field}`,async t=>{
  const f=await setup(t);const r=await f.review(f.id);f.env[field]=value;
  assert.ok([401,403,503].includes((await f.send(r)).status));assert.equal(f.wireCalls(),0);
  assert.equal(f.DB.sqlite.prepare('SELECT status FROM outbound_intents WHERE id=?').get(r.id).status,'reserved');

@@ -92,13 +92,13 @@ export async function authenticateOwnerIdentity(request, env) {
 export async function authenticateStepupOwner(request, env) {
  requireThat(env.MFA_CONTRACT === STEPUP_CONTRACT);
  requireThat(PRODUCTION_CREDENTIAL_PIN);
- requireThat(env.CANARY_OWNER_MAILBOX === 'fridman.greg@gmail.com');
+ requireThat(env.CANARY_OWNER_MAILBOX === 'owner@example.invalid');
  return authenticateOwnerIdentity(request, env);
 }
 // Legacy compatibility only; never the default production sender verifier.
 export async function authenticate(request, env) {
  // Exact production recipient restriction, never an environment-selected customer.
- requireThat(env.CANARY_OWNER_MAILBOX === 'fridman.greg@gmail.com');
+ requireThat(env.CANARY_OWNER_MAILBOX === 'owner@example.invalid');
  const resolver = remoteResolver(env);
  if (env.MFA_CONTRACT === STEPUP_CONTRACT) return verifySignedOwnerIdentity(request, env, resolver);
  if (env.MFA_CONTRACT === POLICY_CONTRACT) return verifyPolicyAccess(request, env, resolver, PRODUCTION_POLICY_RELEASE);

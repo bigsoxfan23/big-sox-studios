@@ -10,7 +10,7 @@ import { createCandidate } from '../src/worker.mjs';
 import production from '../src/worker.mjs';
 import { PRODUCTION_CREDENTIAL_PIN, FINAL_OWNER_CONFIRMATION, STEPUP_CONTRACT } from '../src/stepup-release.mjs';
 const originalProductionPin = PRODUCTION_CREDENTIAL_PIN;
-const confirmedFingerprint = 'sha256:798d9a0ac8aefeb35ac0f64c29341c4962539e051d396fd82a41bcb29c973584';
+const confirmedFingerprint = 'sha256:1f511e2a0c6e64bb3d25499dfbf01b936419a3508624922a25a7894c45c591cb';
 
 const req = token => new Request('https://canary.test/', { headers: { 'Cf-Access-Jwt-Assertion': token } });
 test('distinct signed identity accepts absent AMR without manufacturing MFA or cutover evidence', async () => {

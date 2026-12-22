@@ -8,14 +8,14 @@
 
 This work implements the conditional design in `/tmp/task10-webauthn-design-review.txt`. The production public credential below is now owner-confirmed and pinned in source. Local verification uses generated keys, synthetic `.test` identities and recipients, disposable local databases, and stub transport. Pinning does not authorize an email or release a deployment.
 
-The full sender still exports `dispatchAuthorized: false`. `PRODUCTION_CREDENTIAL_PIN` in `src/stepup-release.mjs` is an immutable public record; `FINAL_OWNER_CONFIRMATION` and `PRODUCTION_POLICY_RELEASE` remain **null**. Request bodies, headers, environment bindings, enrollment candidates, and “latest candidate” cannot replace these code-owned values. Production authentication additionally requires the exact recipient `fridman.greg@gmail.com`; the coordinator only accepts that mailbox or synthetic `.test` mailboxes. Its existing fixed From is `support@bigsoxstudios.com`. No transport, ledger, original migration, customer boundary, or Mail Desk code changed.
+The full sender still exports `dispatchAuthorized: false`. `PRODUCTION_CREDENTIAL_PIN` in `src/stepup-release.mjs` is an immutable public record; `FINAL_OWNER_CONFIRMATION` and `PRODUCTION_POLICY_RELEASE` remain **null**. Request bodies, headers, environment bindings, enrollment candidates, and “latest candidate” cannot replace these code-owned values. Production authentication additionally requires the exact recipient `owner@example.invalid`; the coordinator only accepts that mailbox or synthetic `.test` mailboxes. Its existing fixed From is `support@bigsoxstudios.com`. No transport, ledger, original migration, customer boundary, or Mail Desk code changed.
 
 ## Confirmed public bootstrap evidence — October 17, 2026
 
 The established owner conversation explicitly confirmed: “This is the passkey I just created in Safari on my own device, and I confirm the fingerprint above.” The full confirmed fingerprint is:
 
 ```text
-sha256:798d9a0ac8aefeb35ac0f64c29341c4962539e051d396fd82a41bcb29c973584
+sha256:1f511e2a0c6e64bb3d25499dfbf01b936419a3508624922a25a7894c45c591cb
 ```
 
 The operator supplied an independent exact read-only remote D1 lookup by public ID `wR3QcDwdxYwi3BECTAjRE8Zzv8cwiqSD1Zl8mkpyoKU`, matching all canonical public fields, the full SHA-256, and possession proof verified at `2026-10-17T05:33:20Z` within the ceremony window. Reported campaign count: **0**. This source change relies on that supplied evidence; it performs no new remote lookup. The reported existing live enrollment version is `168d1575`, with no sender or secrets.
@@ -23,7 +23,7 @@ The operator supplied an independent exact read-only remote D1 lookup by public 
 Exact canonical public record (fixed fingerprint field order):
 
 ```json
-{"credentialID":"MANaCK7rJfDfUuXeSlx46S4ypCw","publicKey":"pQECAyYgASFYINcxjXlys_igeNRhUyf9UKeHO_H1Vs3aak-7y7CzVdInIlggkRNP2BSEiVzRHn7DReQZzhdf88DJVrCEo_Ptk_qHdsE","algorithm":-7,"rpID":"canary.bigsoxstudios.com","origin":"https://canary.bigsoxstudios.com","owner":"19e39702-51ab-52dc-9172-91bcb059ec5d","email":"fridman.greg@gmail.com","epoch":"owner-canary-webauthn-v1-20261016"}
+{"credentialID":"MANaCK7rJfDfUuXeSlx46S4ypCw","publicKey":"pQECAyYgASFYINcxjXlys_igeNRhUyf9UKeHO_H1Vs3aak-7y7CzVdInIlggkRNP2BSEiVzRHn7DReQZzhdf88DJVrCEo_Ptk_qHdsE","algorithm":-7,"rpID":"canary.bigsoxstudios.com","origin":"https://canary.bigsoxstudios.com","owner":"19e39702-51ab-52dc-9172-91bcb059ec5d","email":"owner@example.invalid","epoch":"owner-canary-webauthn-v1-20261016"}
 ```
 
 Only these public bytes are pinned with `Object.freeze`; no private key, assertion, JWT, cookie or secret is included. Candidate order and candidate expiry do not select or revoke this source-owned pin. Trust remains rooted in the established owner conversation and reviewed source. This confirmation covers the credential only. Exact final email authorization is absent; final confirmation stays null and sending stays disabled.

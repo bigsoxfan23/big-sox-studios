@@ -27,7 +27,7 @@ contract is invented here.
 ## Safety and state
 
 The preserved `owner-self-v1` adapter policy permits only
-support@bigsoxstudios.com → fridman.greg@gmail.com.
+support@bigsoxstudios.com → owner@example.invalid.
 It requires a support case with forwarded inbound receipt/message linkage and no
 synthetic intake marker. Linkage is not proof of sender authentication: this is safe
 only for the fixed owner canary destination. Customer replies use the separately gated policy documented below. Other aliases,
@@ -94,7 +94,7 @@ idempotency retention is limited; the permanent D1 claim provides our no-retry r
    settings, never from secret values. Include this entry point and public assets.
 3. Explicitly retain `DEPLOYMENT_STAGE="staging"`, `SEND_MODE="mock"`,
    `ALLOW_REAL_SEND="false"`, `MAILDESK_REPLY_ACTIVATION="off"`, and
-   `MAILDESK_RECIPIENT_ALLOWLIST='["fridman.greg@gmail.com"]'`.
+   `MAILDESK_RECIPIENT_ALLOWLIST='["owner@example.invalid"]'`.
    No Resend secret is necessary for this preview. UI and API deployment is safe
    without 0005 in mock mode (compatible with the existing 0001–0004 schemas).
 4. On the same Access-protected desk verify labels, normal inbox loading, review
@@ -110,7 +110,7 @@ idempotency retention is limited; the permanent D1 claim provides our no-retry r
    is unavailable, leave activation off. Confirm in the provider dashboard that
    **bigsoxstudios.com** is already verified for sending. Do not change DNS here.
 2. Independently review the prepared deployment and validate that the owner controls
-   fridman.greg@gmail.com and the protected Access session is owner-only with MFA.
+   owner@example.invalid and the protected Access session is owner-only with MFA.
    This task does not establish control of that real mailbox through offline tests.
 3. Take the normal owner-held D1 backup/snapshot and inspect pending migrations.
    Apply **only** additive `0005_simple_replies.sql` to the existing Mail Desk DB
@@ -280,7 +280,7 @@ not establish real delivery or sender authentication.
 ## Owner-approved controlled customer-routing test (October 19)
 
 The current customer policy is additionally restricted to the *single*
-pre-existing Outlook test address greg.fridman@outlook.com, with two separate
+pre-existing Outlook test address tester@example.invalid, with two separate
 required variables: MAILDESK_CUSTOMER_TEST_RECIPIENT exact match and
 MAILDESK_CUSTOMER_TEST_EXPIRES_AT strict epoch seconds expiring in <=48 hours.
 Use a roughly 24-hour test window. Missing, expired or wrong values fail closed;

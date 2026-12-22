@@ -255,6 +255,10 @@ otherwise reports file wrappers instead of individual Node test cases.
 static tests hash those bytes and separately assert disabled config/import bounds.
 Never regenerate this manifest to conceal a protected-file modification.
 
+Later reviewed changes are listed per file, with blob IDs, commits and pull requests,
+in `tests/baseline-approved.json`. The original manifest stays unchanged and is itself
+pinned by the test. Any unlisted change to a tracked base file still fails.
+
 See [UI-ACCEPTANCE.md](UI-ACCEPTANCE.md) for this continuation's results and
 [VALIDATION.md](VALIDATION.md) for the prior candidate's commands, counts, bundle results
 and explicit limits. A later reviewer must independently verify the hard block

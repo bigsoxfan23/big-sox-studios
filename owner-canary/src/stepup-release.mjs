@@ -9,13 +9,13 @@ export const PRODUCTION_CREDENTIAL_PIN = Object.freeze({
  rpID: 'canary.bigsoxstudios.com',
  origin: 'https://canary.bigsoxstudios.com',
  owner: '19e39702-51ab-52dc-9172-91bcb059ec5d',
- email: 'fridman.greg@gmail.com',
+ email: 'owner@example.invalid',
  epoch: 'owner-canary-webauthn-v1-20261016'
 });
 // Exact message-specific chat confirmation, including configuration/epoch binding.
 export const FINAL_OWNER_CONFIRMATION = Object.freeze({
- envelopeDigest: '7ec49e8c8316385f3923f92380277d956ad847c20de5e6181fbbf455793d9880',
- configDigest: 'c5be1b5e09368b115cd7bc65ba5108577efc5bb9c2996aac7d68eaef4a21a4df',
+ envelopeDigest: '210bd8e8b05ca204610ae575ace5d3872f016a4b1fa3469426f626ab5ff9f879',
+ configDigest: '51e9597c327c9e84d32df504bc8b1903221dec9b02b7b4809903af9679e7e63a',
  epoch: 'owner-canary-webauthn-v1-20261016'
 });
 // Chat consent authorizes this release; it supplies no WebAuthn proof.

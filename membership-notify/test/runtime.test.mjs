@@ -2,7 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {Miniflare,NoOpLog,convertV4MiniflareOptions} from 'miniflare';
-import {SOURCE,OWNER,SENDER} from '../providers.mjs';
+import {SOURCE,SENDER} from '../providers.mjs';
+import {sha256} from '../pin.mjs';
+const OWNER='owner@example.invalid';
 import {schema} from './schema.mjs';
 function statements(file) {
  const lines=readFileSync(new URL(file,import.meta.url),'utf8').split('\n');
@@ -29,12 +31,13 @@ for(const permanent of [false,true])test(`real workerd/D1 (${permanent?'permanen
    EMAIL_HMAC_KEY:'e'.repeat(32),RATE_HMAC_KEY:'r'.repeat(32),TURNSTILE_SECRET_KEY:'s'.repeat(32)},
   modules:[{type:'ESModule',path:'entry.mjs',contents:`
    import {createWorker as notify} from './membership-notify/worker.mjs';
+   globalThis.BSS_TEST_OWNER_PIN='${sha256(OWNER)}';
    import {createWorker as publicWorker} from './membership/worker.mjs';
    export default {async fetch(request,env){
     if(new URL(request.url).pathname==='/offline-run') {const time=Number(new URL(request.url).searchParams.get('time') || env.OFFLINE_NOW);await notify({now:()=>time}).run(env);return new Response('ok');}
     return publicWorker({now:()=>Number(env.OFFLINE_NOW)}).fetch(request,{...env,REQUEST_LIMITER:{async limit(){return {success:true};}}});
    }};
-  `},...['membership-notify/worker.mjs','membership-notify/providers.mjs','membership/common.mjs','membership/worker.mjs'].map(path=>({type:'ESModule',path,contents:readFileSync(new URL('../../'+path,import.meta.url),'utf8')}))],
+  `},...['membership-notify/worker.mjs','membership-notify/providers.mjs','membership-notify/pin.mjs','membership/common.mjs','membership/worker.mjs'].map(path=>({type:'ESModule',path,contents:readFileSync(new URL('../../'+path,import.meta.url),'utf8')}))],
   outboundService:async request=>{
    calls.push({url:request.url,method:request.method});
    if(request.url.includes('challenges.cloudflare.com'))return Response.json({success:true,hostname:'bigsoxstudios.com',action:'membership_request',challenge_ts:new Date(time).toISOString()});

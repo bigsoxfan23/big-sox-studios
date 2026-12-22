@@ -42,7 +42,7 @@ export async function configuration(env, identity, release, time, credentialPin)
  const origin = new URL(env.APP_ORIGIN);
  requireThat(origin.protocol === 'https:' && origin.origin === env.APP_ORIGIN);
  const payload = envelope(env.CANARY_OWNER_MAILBOX);
- requireThat(payload.to === 'fridman.greg@gmail.com' || payload.to.endsWith('.test'));
+ requireThat(payload.to === 'owner@example.invalid' || payload.to.endsWith('.test'));
  return JSON.stringify({ purpose: 'owner-direct-canary-v1', version: 1,
   campaign: env.CANARY_CAMPAIGN_ID, origin: origin.origin,
   owner: env.OWNER_PRINCIPAL, ownerEmail: env.OWNER_ACCESS_EMAIL,

@@ -1,4 +1,5 @@
 name = "bss-mail-desk-staging"
+keep_vars = true
 main = "src/worker.mjs"
 compatibility_date = "2026-10-14"
 workers_dev = false
@@ -18,11 +19,11 @@ MAILDESK_CUSTOMER_REPLIES = "off"
 MAILDESK_CUSTOMER_RECIPIENT_POLICY = "off"
 MAILDESK_CUSTOMER_TEST_RECIPIENT = ""
 MAILDESK_CUSTOMER_TEST_EXPIRES_AT = ""
-MAILDESK_RECIPIENT_ALLOWLIST = '["fridman.greg@gmail.com"]'
+# MAILDESK_RECIPIENT_ALLOWLIST is held in Cloudflare only; keep_vars preserves it on deploy.
 NOTION_SYNC_MODE = "off"
 ACCESS_ISSUER = ""
 ACCESS_AUDIENCE = ""
-OWNER_EMAIL = ""
+# OWNER_EMAIL is held in Cloudflare only; keep_vars preserves it on deploy.
 APP_ORIGIN = ""
 # CSRF_SECRET is a future secret binding, never a plaintext var.
 

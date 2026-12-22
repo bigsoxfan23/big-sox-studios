@@ -56,7 +56,7 @@ test('staging entry dependency graph cannot import future live adapter',async()=
 });
 test('standalone staging config has closed defaults and protects all static assets',async()=>{
  const config=await readFile(new URL('../wrangler.staging.toml',import.meta.url),'utf8');
- for(const key of ['ACCESS_ISSUER','ACCESS_AUDIENCE','OWNER_EMAIL','APP_ORIGIN']) assert.match(config,new RegExp(`^${key} = ""$`,'m'));
+ for(const key of ['ACCESS_ISSUER','ACCESS_AUDIENCE','APP_ORIGIN']) assert.match(config,new RegExp(`^${key} = ""$`,'m'));
  assert.match(config,/^name = "bss-mail-desk-staging"$/m);assert.match(config,/^run_worker_first = true$/m);assert.match(config,/^workers_dev = false$/m);assert.match(config,/^preview_urls = false$/m);assert.match(config,/^NOTION_SYNC_MODE = "off"$/m);assert.match(config,/^SEND_MODE = "mock"$/m);assert.match(config,/^ALLOW_REAL_SEND = "false"$/m);assert.match(config,/database_id = "[0-9a-f-]{36}"/);assert.doesNotMatch(config,/database_id = "00000000-0000-0000-0000-000000000000"/);assert.ok(!/^\s*(routes?|custom_domain|crons)\s*=/m.test(config));assert.ok(!/RESEND_API_KEY\s*=|NOTION_TOKEN\s*=|CSRF_SECRET\s*=/.test(config));
 });
 test('ordinary confirmation cancellation does not POST a send',async t=>{

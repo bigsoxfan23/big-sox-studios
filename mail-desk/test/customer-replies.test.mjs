@@ -4,10 +4,13 @@ import { readFile } from 'node:fs/promises';
 import { fixture } from './helpers.mjs';
 import { customerReplies, replyPolicy, prepareReply, sendReply } from '../src/reply.resend.mjs';
 import { claimSend } from '../src/store.mjs';
+import { sha256 } from '../src/pin.mjs';
+globalThis.BSS_TEST_OWNER_PIN = sha256('owner@example.invalid');
+globalThis.BSS_TEST_TESTER_PIN = sha256('tester@example.invalid');
 const migration = await readFile(new URL('../migrations/0005_simple_replies.sql', import.meta.url), 'utf8');
-const owner = 'fridman.greg@gmail.com', customer = 'greg.fridman@outlook.com';
+const owner = 'owner@example.invalid', customer = 'tester@example.invalid';
 const ownerEnv = { DEPLOYMENT_STAGE:'staging', SEND_MODE:'live', ALLOW_REAL_SEND:'true', MAILDESK_REPLY_ACTIVATION:'owner-self-v1', MAILDESK_RECIPIENT_ALLOWLIST:JSON.stringify([owner]), OWNER_EMAIL:owner, RESEND_API_KEY:'re_OFFLINE_SYNTHETIC_NOT_A_REAL_KEY_0000' };
-const env = { ...ownerEnv, MAILDESK_REPLY_ACTIVATION:'owner-reviewed-customers-v1', MAILDESK_CUSTOMER_REPLIES:'enabled', MAILDESK_CUSTOMER_RECIPIENT_POLICY:'exact-forwarded-requester-v1', MAILDESK_CUSTOMER_TEST_RECIPIENT:'greg.fridman@outlook.com', MAILDESK_CUSTOMER_TEST_EXPIRES_AT:String(Math.floor(Date.now()/1000)+3600) };
+const env = { ...ownerEnv, MAILDESK_REPLY_ACTIVATION:'owner-reviewed-customers-v1', MAILDESK_CUSTOMER_REPLIES:'enabled', MAILDESK_CUSTOMER_RECIPIENT_POLICY:'exact-forwarded-requester-v1', MAILDESK_CUSTOMER_TEST_RECIPIENT:'tester@example.invalid', MAILDESK_CUSTOMER_TEST_EXPIRES_AT:String(Math.floor(Date.now()/1000)+3600) };
 const snapshot = recipient => ({ id:crypto.randomUUID(), sender:'support@bigsoxstudios.com', recipient, subject:'Exact subject', body:'Exact plain text <script>inert</script>' });
 async function setup(t, { settings = env, transport = async()=>Response.json({id:'11111111-1111-4111-8111-111111111111'}) } = {}) {
  let calls = 0; const seen = [];
@@ -146,7 +149,8 @@ test('repository customer defaults remain explicitly closed alongside the owner 
  assert.match(config,/^MAILDESK_CUSTOMER_REPLIES = "off"$/m);
  assert.match(config,/^MAILDESK_CUSTOMER_RECIPIENT_POLICY = "off"$/m);
  assert.match(config,/^MAILDESK_REPLY_ACTIVATION = "off"$/m);
- assert.ok(config.includes(`MAILDESK_RECIPIENT_ALLOWLIST = '${JSON.stringify([owner])}'`));
+ assert.doesNotMatch(config,/^(MAILDESK_RECIPIENT_ALLOWLIST|OWNER_EMAIL) = /m);
+ assert.match(config,/^keep_vars = true$/m);
 });
 
 test('controlled-test recipient and deadline gates are mandatory and fail closed',()=>{
@@ -156,7 +160,7 @@ test('controlled-test recipient and deadline gates are mandatory and fail closed
   {MAILDESK_CUSTOMER_TEST_RECIPIENT:undefined},
   {MAILDESK_CUSTOMER_TEST_RECIPIENT:'other@example.test'},
   {MAILDESK_CUSTOMER_TEST_RECIPIENT:owner},
-  {MAILDESK_CUSTOMER_TEST_RECIPIENT:'GREG.FRIDMAN@OUTLOOK.COM'},
+  {MAILDESK_CUSTOMER_TEST_RECIPIENT:'TESTER@EXAMPLE.INVALID'},
   {MAILDESK_CUSTOMER_TEST_EXPIRES_AT:undefined},
   {MAILDESK_CUSTOMER_TEST_EXPIRES_AT:''},
   {MAILDESK_CUSTOMER_TEST_EXPIRES_AT:'NaN'},
