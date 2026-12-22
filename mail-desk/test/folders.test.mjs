@@ -7,6 +7,9 @@ import { claimSend } from '../src/store.mjs';
 import { syncFolders } from '../src/folders.sync.mjs';
 import { LiveNotion } from '../src/notion.live.mjs';
 import { runNotionSync } from '../src/notion.sync.mjs';
+import { sha256 } from '../src/pin.mjs';
+globalThis.BSS_TEST_OWNER_PIN = sha256('owner@example.invalid');
+globalThis.BSS_TEST_TESTER_PIN = sha256('tester@example.invalid');
 const m4 = await readFile(new URL('../migrations/0004_outbound_approval.sql',import.meta.url),'utf8');
 const m5 = await readFile(new URL('../migrations/0005_simple_replies.sql',import.meta.url),'utf8');
 async function setup(t, options={}) {
@@ -266,7 +269,7 @@ test('LiveNotion permits only validated exact page PATCH with the dedicated prop
 
 test('live signed customer approval cannot survive trash/restore; fresh Archive reply remains manual',async t=>{
  let calls=0;
- const f=await setup(t,{env:{SEND_MODE:'live',ALLOW_REAL_SEND:'true',OWNER_EMAIL:'fridman.greg@gmail.com',MAILDESK_CUSTOMER_TEST_RECIPIENT:'',MAILDESK_CUSTOMER_TEST_EXPIRES_AT:'',MAILDESK_REPLY_ACTIVATION:'owner-reviewed-customers-v2',MAILDESK_CUSTOMER_REPLIES:'enabled',MAILDESK_CUSTOMER_RECIPIENT_POLICY:'exact-forwarded-requester-v2',MAILDESK_RECIPIENT_ALLOWLIST:'["fridman.greg@gmail.com"]',RESEND_API_KEY:'re_OFFLINE_SYNTHETIC_NOT_A_REAL_KEY_0000'},replyTransport:async()=>{calls++;return Response.json({id:'11111111-1111-4111-8111-111111111111'});}});
+ const f=await setup(t,{env:{SEND_MODE:'live',ALLOW_REAL_SEND:'true',OWNER_EMAIL:'owner@example.invalid',MAILDESK_CUSTOMER_TEST_RECIPIENT:'',MAILDESK_CUSTOMER_TEST_EXPIRES_AT:'',MAILDESK_REPLY_ACTIVATION:'owner-reviewed-customers-v2',MAILDESK_CUSTOMER_REPLIES:'enabled',MAILDESK_CUSTOMER_RECIPIENT_POLICY:'exact-forwarded-requester-v2',MAILDESK_RECIPIENT_ALLOWLIST:'["owner@example.invalid"]',RESEND_API_KEY:'re_OFFLINE_SYNTHETIC_NOT_A_REAL_KEY_0000'},replyTransport:async()=>{calls++;return Response.json({id:'11111111-1111-4111-8111-111111111111'});}});
  const {id}=await inbound(f),r=await f.review(id);assert.equal(r.mode,'live');
  const send=r=>f.request(`/api/cases/${id}/send`,{intentId:r.id,approval:r.approval,confirmed:true});
  const immutable=f.DB.sqlite.prepare('SELECT * FROM outbound_intents WHERE id=?').get(r.id);

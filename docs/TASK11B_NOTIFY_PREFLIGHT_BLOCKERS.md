@@ -26,7 +26,7 @@ Mail Desk:
 - NOTION_SYNC_MODE=live; NOTION_SYNC_START_UNIX=1792109774; existing cron */5 * * * *.
 - DEPLOYMENT_STAGE=staging; SEND_MODE=live; ALLOW_REAL_SEND=true.
 - MAILDESK_REPLY_ACTIVATION=owner-reviewed-customers-v2; MAILDESK_CUSTOMER_REPLIES=enabled; MAILDESK_CUSTOMER_RECIPIENT_POLICY=exact-forwarded-requester-v2.
-- MAILDESK_RECIPIENT_ALLOWLIST=["fridman.greg@gmail.com"]. Existing policy is NOT restricted to an owner canary: reply.resend.mjs intentionally permits reviewed customer recipients under the active policy. Do not reuse replyEnabled as membership owner-only authorization.
+- MAILDESK_RECIPIENT_ALLOWLIST=["owner@example.invalid"]. Existing policy is NOT restricted to an owner canary: reply.resend.mjs intentionally permits reviewed customer recipients under the active policy. Do not reuse replyEnabled as membership owner-only authorization.
 - Existing DB binding remains separate: 6595c7ed-cbdb-4d8d-8f89-fc8b87f68860. No D1 queries or mutations performed in this session.
 - Repository mail-desk/wrangler.staging.toml instead specifies mock sends and Notion off, omits deployed settings, and is not a safe replacement for live configuration. Do not deploy it over live settings.
 

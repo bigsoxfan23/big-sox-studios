@@ -51,8 +51,8 @@ Resend makes only HTTPS POST `https://api.resend.com/emails`, with a domain-limi
 
 | Effect | Exact recipient | Exact subject |
 | --- | --- | --- |
-| Owner notice | `fridman.greg@gmail.com` | `TEST request awaiting review` |
-| Confirmed welcome | `greg.fridman@outlook.com` | `TEST welcome — no service access` |
+| Owner notice | `owner@example.invalid` | `TEST request awaiting review` |
+| Confirmed welcome | `tester@example.invalid` | `TEST welcome — no service access` |
 
 Text is reconstructed from source pins; incoming text, CC/BCC, reply-to, headers and sender changes are refused. The idempotency key is the already-consumed intent UUID. Receipt evidence is the successful HTTPS POST 200 JSON UUID response, retained by object identity inside the adapter. Sending-only keys cannot GET emails: this implementation never asks for broader permissions to retrieve receipts. Acceptance does not establish inbox delivery. Both adapters reject redirects, non-200 responses, malformed/oversized JSON and uncorroborated IDs; errors contain no provider body/credential and nothing is logged.
 

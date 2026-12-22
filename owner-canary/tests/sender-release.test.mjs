@@ -17,12 +17,12 @@ const record = {
  credentialID: 'MANaCK7rJfDfUuXeSlx46S4ypCw',
  publicKey: 'pQECAyYgASFYINcxjXlys_igeNRhUyf9UKeHO_H1Vs3aak-7y7CzVdInIlggkRNP2BSEiVzRHn7DReQZzhdf88DJVrCEo_Ptk_qHdsE',
  algorithm: -7, rpID: 'canary.bigsoxstudios.com', origin: 'https://canary.bigsoxstudios.com',
- owner: '19e39702-51ab-52dc-9172-91bcb059ec5d', email: 'fridman.greg@gmail.com', epoch: 'owner-canary-webauthn-v1-20261016'
+ owner: '19e39702-51ab-52dc-9172-91bcb059ec5d', email: 'owner@example.invalid', epoch: 'owner-canary-webauthn-v1-20261016'
 };
 const payload = {
  from: 'support@bigsoxstudios.com', subject: 'Big Sox Studios — Outbound Email Verification',
  text: 'This is a one-time test of the Big Sox Studios outbound email system.\n\nThe message verifies that support@bigsoxstudios.com can securely send email through Resend.\n\nNo customer tickets or customer messages are involved.\n\n— Big Sox Studios',
- to: 'fridman.greg@gmail.com'
+ to: 'owner@example.invalid'
 };
 const approvedSnapshot = JSON.stringify({ purpose: 'owner-direct-canary-v1', version: 1,
  campaign: '3ed38bbd-997c-4ce5-abad-e131b115ede4', origin: record.origin,
@@ -30,7 +30,7 @@ const approvedSnapshot = JSON.stringify({ purpose: 'owner-direct-canary-v1', ver
  audience: '9d60254aaedad88d7176ba1c455881da09177143ab7dba2070896bfafd209401',
  epoch: record.epoch, mfa: 'application-webauthn-stepup-v1',
  credentialContract: { contract: 'application-webauthn-stepup-v1', record,
-  fingerprint: 'sha256:798d9a0ac8aefeb35ac0f64c29341c4962539e051d396fd82a41bcb29c973584' }, payload });
+  fingerprint: 'sha256:1f511e2a0c6e64bb3d25499dfbf01b936419a3508624922a25a7894c45c591cb' }, payload });
 const settings = JSON.parse(approvedSnapshot);
 async function released(t) {
  const s = await stepupFixture(t);

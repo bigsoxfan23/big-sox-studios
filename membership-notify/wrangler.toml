@@ -1,4 +1,5 @@
 name = "membership-notify"
+keep_vars = true
 main = "worker.mjs"
 compatibility_date = "2026-09-29"
 workers_dev = false
@@ -25,7 +26,7 @@ PERMANENT_OWNER_FREE_ATTESTED_AT_MS = "0"
 PROVIDER_VERIFIED_UNTIL_MS = "0"
 NOTIFY_START_MS = "0"
 PROVIDER_DAILY_LIMIT = "0" # Future verified shared-account allotment, max 10/day.
-OWNER_EMAIL = "fridman.greg@gmail.com"
+# OWNER_EMAIL is held in Cloudflare only; keep_vars preserves it on deploy.
 SENDER_EMAIL = "support@bigsoxstudios.com"
 # Future secrets ONLY HERE: NOTION_API_TOKEN, RESEND_API_KEY.
 # Independent future provider attestation: scope, verified sender, quota, $0 budget.

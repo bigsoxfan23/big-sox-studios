@@ -25,7 +25,7 @@ test('SQLite complete synthetic run, two pinned emails, no grants, same-session 
  assert.equal(f.members.rows('acceptance_members')[0].status,'pending');
  assert.equal((await f.get('member','/acceptance/app')).status,403);
  const confirmation=await f.form('owner',`/acceptance/requests/${id}/send-welcome`);
- assert.match(confirmation.body,/Confirm ONE TEST welcome/);assert.match(confirmation.body,/greg.fridman@outlook.com/);
+ assert.match(confirmation.body,/Confirm ONE TEST welcome/);assert.match(confirmation.body,/tester@example.invalid/);
  assert.equal((await f.post('owner',`/acceptance/requests/${id}/send-welcome`,confirmation,{revision:'2',confirm:PINS.tester})).status,200);
  assert.equal((await f.get('member','/acceptance/app')).status,200);
  assert.match(await (await f.get('member','/acceptance/app')).text(),/TEST Membership Active/);
@@ -57,7 +57,7 @@ test('exact JWT, runtime identity, host, audience, OTP and MFA fail closed',asyn
   ['member','/acceptance/request',{headers:{Origin:'https://wrong.example'}}],
   ['member','/acceptance/request',{token:'forged.token.signature'}],
   ['member','/acceptance/request',{token:f.jwt('member',{email:PINS.owner})}],
-  ['member','/acceptance/request',{token:f.jwt('member',{email:'greg.fridman+test@outlook.com'})}],
+  ['member','/acceptance/request',{token:f.jwt('member',{email:'tester+test@example.invalid'})}],
   ['owner',queue,{token:f.jwt('owner',{email:PINS.tester})}],
   ['owner',queue,{token:f.jwt('owner',{aud:[PINS.ownerAudience,PINS.memberAudience]})}],
   ['member','/acceptance/request',{token:f.jwt('member',{aud:[PINS.ownerAudience]})}],
@@ -79,7 +79,7 @@ test('D1 pins, physical markers, legacy object aliases, missing schema and run r
   {ACCEPTANCE_MEMBERS_ID:'613c9c18-69f9-4cf4-b7b1-afb0de49bd6d'},
   {ACCEPTANCE_REQUESTS:f.members,ACCEPTANCE_MEMBERS:f.requests},
   {ACCEPTANCE_MEMBERS:f.requests}, {DB:f.members}, {MEMBERSHIP_DB:f.requests},
-  {ACCEPTANCE_TEST_RECIPIENT:'Greg.Fridman@outlook.com'}, {ACCEPTANCE_OWNER_RECIPIENT:PINS.tester},
+  {ACCEPTANCE_TEST_RECIPIENT:'Tester@example.invalid'}, {ACCEPTANCE_OWNER_RECIPIENT:PINS.tester},
   {ACCEPTANCE_MODE:'production'}, {ACCEPTANCE_CSRF_KEY:''},
  ]) {const before=f.requests.touches+f.members.touches;assert.equal((await f.get('member','/acceptance/request',{env:{...f.env,...overrides}})).status,503);if('DB' in overrides||'MEMBERSHIP_DB' in overrides)assert.equal(f.requests.touches+f.members.touches,before);}
  const missing=makeDb('requests',false);t.after(()=>missing.close());

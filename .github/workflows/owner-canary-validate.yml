@@ -47,10 +47,10 @@ jobs:
           assert.equal(OWNER_CONFIRMED_RELEASE,true);
           assert.equal(CONFIRMED_CAMPAIGN_ID,'3ed38bbd-997c-4ce5-abad-e131b115ede4');
           assert.equal(PRODUCTION_CREDENTIAL_PIN.origin,'https://canary.bigsoxstudios.com');
-          assert.equal(PRODUCTION_CREDENTIAL_PIN.email,'fridman.greg@gmail.com');
+          assert.equal(PRODUCTION_CREDENTIAL_PIN.email,'owner@example.invalid');
           assert.deepEqual(FINAL_OWNER_CONFIRMATION,{
-            envelopeDigest:'7ec49e8c8316385f3923f92380277d956ad847c20de5e6181fbbf455793d9880',
-            configDigest:'c5be1b5e09368b115cd7bc65ba5108577efc5bb9c2996aac7d68eaef4a21a4df',
+            envelopeDigest:'210bd8e8b05ca204610ae575ace5d3872f016a4b1fa3469426f626ab5ff9f879',
+            configDigest:'51e9597c327c9e84d32df504bc8b1903221dec9b02b7b4809903af9679e7e63a',
             epoch:'owner-canary-webauthn-v1-20261016'
           });
           assert.deepEqual(MESSAGE,{

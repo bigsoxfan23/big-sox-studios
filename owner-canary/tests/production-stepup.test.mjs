@@ -13,10 +13,10 @@ const confirmedPin = {
  credentialID: 'MANaCK7rJfDfUuXeSlx46S4ypCw',
  publicKey: 'pQECAyYgASFYINcxjXlys_igeNRhUyf9UKeHO_H1Vs3aak-7y7CzVdInIlggkRNP2BSEiVzRHn7DReQZzhdf88DJVrCEo_Ptk_qHdsE',
  algorithm: -7, rpID: 'canary.bigsoxstudios.com', origin: 'https://canary.bigsoxstudios.com',
- owner: '19e39702-51ab-52dc-9172-91bcb059ec5d', email: 'fridman.greg@gmail.com',
+ owner: '19e39702-51ab-52dc-9172-91bcb059ec5d', email: 'owner@example.invalid',
  epoch: 'owner-canary-webauthn-v1-20261016'
 };
-const confirmedFingerprint = 'sha256:798d9a0ac8aefeb35ac0f64c29341c4962539e051d396fd82a41bcb29c973584';
+const confirmedFingerprint = 'sha256:1f511e2a0c6e64bb3d25499dfbf01b936419a3508624922a25a7894c45c591cb';
 const pinEnvironment = () => ({ APP_ORIGIN: confirmedPin.origin, OWNER_PRINCIPAL: confirmedPin.owner,
  OWNER_ACCESS_EMAIL: confirmedPin.email, SESSION_EPOCH: confirmedPin.epoch });
 const pinIdentity = () => ({ sub: confirmedPin.owner, identityContract: 'signed-owner-identity-v1' });
@@ -109,7 +109,7 @@ for (const mode of ['signed-amr-mfa-v1', POLICY_CONTRACT, STEPUP_CONTRACT, undef
   const confirmation = { configDigest: 'a'.repeat(64), envelopeDigest: 'b'.repeat(64), epoch: f.env.SESSION_EPOCH };
   // Exact mode must fail at the recipient gate before production JWKS/network.
   // Other modes use the exact owner to independently exercise strict mode denial.
-  const env = { ...f.env, CANARY_OWNER_MAILBOX: mode === STEPUP_CONTRACT ? 'denied@recipient.test' : 'fridman.greg@gmail.com', MFA_CONTRACT: mode,
+  const env = { ...f.env, CANARY_OWNER_MAILBOX: mode === STEPUP_CONTRACT ? 'denied@recipient.test' : 'owner@example.invalid', MFA_CONTRACT: mode,
    credentialPin: pin, PRODUCTION_CREDENTIAL_PIN: pin, finalConfirmation: confirmation, FINAL_OWNER_CONFIRMATION: confirmation,
    verify: forbidden, authenticateStepupOwner: forbidden, createCandidate: forbidden, transport: forbidden,
    keyResolver: forbidden, now: () => time, dispatchAuthorized: true };

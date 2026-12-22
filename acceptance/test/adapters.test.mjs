@@ -183,7 +183,7 @@ test('adapter rejects injected sender/recipient/CC/BCC/subject/text/parent and w
  const f=fixture(t),proof=await attestation(f);let calls=0;
  const adapters=createStagingProviders({fetcher:async()=>{calls++;throw Error('no transport expected');},now:f.now});
  const payload=providerPayload('owner_notice',{id:crypto.randomUUID()},crypto.randomUUID(),await sha256(PINS.owner));
- for(const change of [{from:'hello@bigsoxstudios.com'},{to:'fridman.greg+test@gmail.com'},{to:PINS.tester},{cc:[PINS.owner]},{bcc:[PINS.tester]},
+ for(const change of [{from:'hello@bigsoxstudios.com'},{to:'owner+test@example.invalid'},{to:PINS.tester},{cc:[PINS.owner]},{bcc:[PINS.tester]},
   {subject:'TEST other'},{subject:'request awaiting review'},{text:'TEST arbitrary'},{reply_to:PINS.owner},{headers:{X:'test'}}]) {
   await assert.rejects(adapters.send({...payload,...change},{credential:f.env.ACCEPTANCE_SENDER_CREDENTIAL,attestation:proof,signal:new AbortController().signal}));
  }

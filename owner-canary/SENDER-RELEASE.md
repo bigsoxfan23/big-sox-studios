@@ -12,7 +12,7 @@ This document supersedes older disabled-sender/null-confirmation status notes.
 The owner's chat approval supplies exact message consent. It is **not** a new
 passkey proof. The prior public pin and canonical field order are unchanged;
 its fingerprint is
-`sha256:798d9a0ac8aefeb35ac0f64c29341c4962539e051d396fd82a41bcb29c973584`.
+`sha256:1f511e2a0c6e64bb3d25499dfbf01b936419a3508624922a25a7894c45c591cb`.
 
 `src/stepup-release.mjs` now has a frozen `FINAL_OWNER_CONFIRMATION` with exactly:
 
@@ -33,7 +33,7 @@ coordinator snapshot, compute both digests with Node crypto and reject mutations
 Exact immutable envelope (body has LF paragraph separators and no final LF):
 
 - From: `support@bigsoxstudios.com`
-- To: `fridman.greg@gmail.com`
+- To: `owner@example.invalid`
 - Subject: `Big Sox Studios — Outbound Email Verification`
 
 ```text
@@ -166,11 +166,11 @@ may cause a permanent provider refusal after the slot is spent.
 | ACCESS_TEAM_HOST | `old-hill-995d.cloudflareaccess.com` |
 | ACCESS_AUD | `9d60254aaedad88d7176ba1c455881da09177143ab7dba2070896bfafd209401` |
 | OWNER_PRINCIPAL | `19e39702-51ab-52dc-9172-91bcb059ec5d` |
-| OWNER_ACCESS_EMAIL | `fridman.greg@gmail.com` |
+| OWNER_ACCESS_EMAIL | `owner@example.invalid` |
 | SESSION_EPOCH | `owner-canary-webauthn-v1-20261016` |
 | DEPLOYMENT_STAGE | `production` |
 | MFA_CONTRACT | `application-webauthn-stepup-v1` |
-| CANARY_OWNER_MAILBOX | `fridman.greg@gmail.com` |
+| CANARY_OWNER_MAILBOX | `owner@example.invalid` |
 | CANARY_CAMPAIGN_ID | `3ed38bbd-997c-4ce5-abad-e131b115ede4` |
 | CANARY_SEND_ENABLED | `owner-canary-v1-approved` |
 

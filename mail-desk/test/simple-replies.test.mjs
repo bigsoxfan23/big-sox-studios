@@ -4,8 +4,11 @@ import { readFile } from 'node:fs/promises';
 import { fixture, token } from './helpers.mjs';
 import { prepareReply, sendReply, replyEnabled } from '../src/reply.resend.mjs';
 import { recoverUncertain, now } from '../src/store.mjs';
+import { sha256 } from '../src/pin.mjs';
+globalThis.BSS_TEST_OWNER_PIN = sha256('owner@example.invalid');
+globalThis.BSS_TEST_TESTER_PIN = sha256('tester@example.invalid');
 const migration = await readFile(new URL('../migrations/0005_simple_replies.sql',import.meta.url),'utf8');
-const owner = 'fridman.greg@gmail.com';
+const owner = 'owner@example.invalid';
 const env = { DEPLOYMENT_STAGE:'staging', SEND_MODE:'live', ALLOW_REAL_SEND:'true', MAILDESK_REPLY_ACTIVATION:'owner-self-v1', MAILDESK_RECIPIENT_ALLOWLIST:JSON.stringify([owner]), OWNER_EMAIL:owner, RESEND_API_KEY:'re_OFFLINE_SYNTHETIC_NOT_A_REAL_KEY_0000' };
 const intent = () => ({ id:crypto.randomUUID(), sender:'support@bigsoxstudios.com', recipient:owner, subject:'Offline reply', body:'Exact reviewed body <b>inert</b>' });
 async function setup(t, { transport=async()=>Response.json({id:'11111111-1111-4111-8111-111111111111'}), migrate=true }={}) {

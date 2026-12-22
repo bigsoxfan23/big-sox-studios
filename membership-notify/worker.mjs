@@ -1,4 +1,4 @@
-import { createProviders, MANUAL, OWNER, SENDER } from './providers.mjs';
+import { createProviders, MANUAL, ownerPinned, SENDER } from './providers.mjs';
 const DAY = 86400000;
 const categories = new Set(['configuration','notion_read','notion_unknown','notion_conflict','notion_update','resend_unknown','resend_refused','storage']);
 const timestamp = value => typeof value==='string' && /^[1-9]\d{12}$/.test(value) ? Number(value) : 0;
@@ -6,7 +6,7 @@ const timestamp = value => typeof value==='string' && /^[1-9]\d{12}$/.test(value
 const FREE_ATTESTATION = 'resend-free-sending-only-no-overages-v1';
 export function emailReady(env,time) {
  const until=timestamp(env.PROVIDER_VERIFIED_UNTIL_MS),start=timestamp(env.NOTIFY_START_MS);
- const common=env.EMAIL_ENABLED==='true' && env.OWNER_EMAIL===OWNER && env.SENDER_EMAIL===SENDER &&
+ const common=env.EMAIL_ENABLED==='true' && ownerPinned(env.OWNER_EMAIL) && env.SENDER_EMAIL===SENDER &&
   start>0 && start<=time && typeof env.RESEND_API_KEY==='string' && /^[\x21-\x7e]{12,1024}$/.test(env.RESEND_API_KEY);
  if(!common) return false;
  if(env.PERMANENT_OWNER_FREE_MODE==='true') {

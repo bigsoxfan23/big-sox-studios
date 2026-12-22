@@ -8,7 +8,7 @@ export const PINS=Object.freeze({
  requestsId:'5f333c95-de64-4a37-8467-8a0bbba7dd9b',
  membersId:'adf83cdc-e8df-4cc4-acd5-3f89ce6f34ea',
  parent:'423013a6-47c5-81f8-8bea-cb3730ca4d88',
- owner:'fridman.greg@gmail.com', tester:'greg.fridman@outlook.com',
+ owner:'owner@example.invalid', tester:'tester@example.invalid',
  sender:'support@bigsoxstudios.com', senderDomain:'bigsoxstudios.com',
  revision:'task12-private-acceptance-v1', attemptBudget:1,
 });

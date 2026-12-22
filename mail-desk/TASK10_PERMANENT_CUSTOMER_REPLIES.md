@@ -67,11 +67,11 @@ MAILDESK_CUSTOMER_REPLIES=enabled
 MAILDESK_CUSTOMER_RECIPIENT_POLICY=exact-forwarded-requester-v2
 MAILDESK_CUSTOMER_TEST_RECIPIENT=
 MAILDESK_CUSTOMER_TEST_EXPIRES_AT=
-MAILDESK_RECIPIENT_ALLOWLIST=["fridman.greg@gmail.com"]
+MAILDESK_RECIPIENT_ALLOWLIST=["owner@example.invalid"]
 DEPLOYMENT_STAGE=staging
 SEND_MODE=live
 ALLOW_REAL_SEND=true
-OWNER_EMAIL=fridman.greg@gmail.com
+OWNER_EMAIL=owner@example.invalid
 ```
 
 Both temporary-test fields must be explicitly empty strings; missing, whitespace,

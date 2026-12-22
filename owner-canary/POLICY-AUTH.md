@@ -85,7 +85,7 @@ Before any policy release authority exists, independent review must establish:
 1. Exact account, app `548572b1-8ec0-4a3a-997b-f156e853bba9`, policy
    `6f4e520c-d8d6-42cc-abcd-b7da1ec489bf`, audience ownership, intended origin,
    issuer `https://old-hill-995d.cloudflareaccess.com`, signed owner subject
-   `19e39702-51ab-52dc-9172-91bcb059ec5d` and email `fridman.greg@gmail.com`.
+   `19e39702-51ab-52dc-9172-91bcb059ec5d` and email `owner@example.invalid`.
    These identifiers come from the supplied review, are not verified here, and
    are not a populated production contract. Verify all independently.
 2. Complete applicable policy set, every page and reusable reference: exactly

@@ -1,7 +1,10 @@
+import { sha256 } from './pin.mjs';
 import { readBody } from '../membership/common.mjs';
 export const SOURCE = '103d8328-de8b-4b7f-8986-000ce40450b5';
 export const QUEUE = 'https://owner.bigsoxstudios.com/membership/requests/';
-export const OWNER = 'fridman.greg@gmail.com';
+// Only tests may set globalThis.BSS_TEST_OWNER_PIN. Bindings and requests cannot.
+export const ownerPinned = value => typeof value === 'string' &&
+  sha256(value) === (globalThis.BSS_TEST_OWNER_PIN ?? '2194ca773648a12a6cc1f7c3c5c110e75d4a09bd332f3881b2f1468f4395fe21');
 export const SENDER = 'support@bigsoxstudios.com';
 export const MANUAL = 'c3250338-3691-4fae-a7ae-35ed66a31a23';
 export const decisions = {pending:'Pending',approved:'Approved',rejected:'Declined',revoked:'Declined',expired:'Not applicable'};
@@ -82,9 +85,9 @@ export function createProviders(env, fetcher = fetch, timeout = 5000) {
    if (validatePage(result,id)!==page || result.properties['Membership Decision']?.select?.name!==decisions[status] || result.properties.Status?.select?.name!==statuses[status]) fail('notion_conflict');
   },
   async send(id) {
-   if(!uuid(id) || id===MANUAL || env.OWNER_EMAIL!==OWNER || env.SENDER_EMAIL!==SENDER) fail('configuration');
+   if(!uuid(id) || id===MANUAL || !ownerPinned(env.OWNER_EMAIL) || env.SENDER_EMAIL!==SENDER) fail('configuration');
    const result=await request('resend','emails','POST',{
-    from:SENDER,to:[OWNER],subject:'New website membership request',text:`A new membership request is ready for private owner review.\n${QUEUE}`
+    from:SENDER,to:[env.OWNER_EMAIL],subject:'New website membership request',text:`A new membership request is ready for private owner review.\n${QUEUE}`
    },`membership-notify-v1-${id}`);
    if(!uuid(result.id)) fail('resend_unknown');
   }
