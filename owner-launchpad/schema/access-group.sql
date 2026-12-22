@@ -7,6 +7,8 @@ CREATE TABLE access_group_state (
  action TEXT CHECK(action IN ('add','remove')),
  email TEXT,
  writing INTEGER NOT NULL DEFAULT 0 CHECK(writing IN (0,1)),
+ -- The exact list the last write asked for, stored before it is sent.
+ target TEXT,
  since INTEGER,
  CHECK((status='idle') = (holder IS NULL))
 ) STRICT;

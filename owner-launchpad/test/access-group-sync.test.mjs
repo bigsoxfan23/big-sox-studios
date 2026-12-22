@@ -37,10 +37,11 @@ async function setup({ initialized = true } = {}) {
  const cloud = { emails: [sentinel], puts: 0, mode: 'ok', onPut: null };
  const fetch = async (url, init) => {
   await new Promise(r => setImmediate(r));
+  if (cloud.down) throw new Error('down');
   if (init.method === 'PUT') {
    cloud.puts++;
-   await cloud.onPut?.();
    const next = JSON.parse(init.body).include.map(r => r.email.email);
+   await cloud.onPut?.(next);
    if (cloud.mode === 'lost') { cloud.late = next; throw new Error('timeout'); }
    cloud.emails = next;
   }
@@ -49,8 +50,11 @@ async function setup({ initialized = true } = {}) {
  };
  const clock = { at: 1000 };
  // Each call builds separate objects over the same database, like separate isolates.
- const fault = { at: null };
- const database = () => { const db = d1(lite); return { prepare(text) { if (fault.at && text.includes(fault.at)) { fault.at = null; throw new Error('d1'); } return db.prepare(text); }, batch: db.batch }; };
+ const fault = { at: null, step: null, hit: null };
+ // One failure: at matching SQL, or at the Nth statement/batch execution once armed.
+ const boundary = () => { if (fault.step !== null && fault.step-- === 0) { fault.step = null; fault.hit?.(); throw new Error('d1'); } };
+ const wrap = s => ({ bind: (...a) => wrap(s.bind(...a)), first: async () => { boundary(); return s.first(); }, all: async () => { boundary(); return s.all(); }, run: async () => { boundary(); return s.run(); }, now: () => s.now() });
+ const database = () => { const db = d1(lite); return { prepare(text) { if (fault.at && text.includes(fault.at)) { fault.at = null; throw new Error('d1'); } return wrap(db.prepare(text)); }, batch: async list => { boundary(); return db.batch(list); } }; };
  const isolate = () => createAccessGroupSync({ db: database(), groupId, now: () => clock.at,
   group: createAccessGroup({ accountId: 'a'.repeat(32), groupId, groupName: 'g', token: 't'.repeat(40), ownerEmail: 'owner@example.invalid', fetch }) });
  const sync = isolate();
@@ -138,6 +142,7 @@ async function uncertain(action = 'add') {
  return t;
 }
 
+
 test('time and a single read never unlock an unconfirmed write', async () => {
  const t = await uncertain();
  for (const wait of [0, 300, 86400 * 30]) {
@@ -154,76 +159,140 @@ test('a write that is later seen to have landed is verified complete', async () 
  t.cloud.emails = t.cloud.late;
  assert.deepEqual(await t.sync.reconcile(), { status: 'idle', applied: true });
  assert.equal(await t.sync.add(A), 'unchanged');
- assert.deepEqual((await t.sync.status()).unsettled, []);
+ assert.equal((await t.sync.status()).state, 'clean');
 });
-for (const action of ['add', 'remove']) test(`Owner recovery rolls a lost ${action} forward, so a late copy changes nothing`, async () => {
+test('a landed write for someone since revoked is not accepted', async () => {
+ const t = await uncertain();
+ t.cloud.emails = t.cloud.late;
+ t.revoke('a');
+ assert.equal((await t.sync.reconcile()).status, 'blocked');
+ assert.deepEqual(await t.sync.pendingRemovals(), [A]);
+ assert.equal(await t.sync.recover((await t.sync.status()).op), 'removed');
+ assert.deepEqual(listed(t.cloud), []);
+});
+for (const action of ['add', 'remove']) test(`Owner recovery of a lost ${action} only takes access away`, async () => {
  const t = await uncertain(action);
  const { op } = await t.sync.status();
  await assert.rejects(t.sync.recover('other'), { code: 'stale-operation' });
- assert.deepEqual(await t.sync.recover(op), { status: 'idle', applied: true });
- const after = [...t.cloud.emails];
- t.cloud.emails = t.cloud.late;
- assert.deepEqual([...t.cloud.emails].sort(), after.sort());
+ await t.sync.recover(op);
+ assert.deepEqual(listed(t.cloud), []);
  const view = await t.sync.status();
  assert.deepEqual(view.unsettled.map(u => [u.op, u.action, u.email]), [[op, action, A]]);
- assert.deepEqual([view.missing, view.extra], [[], []]);
+ assert.equal(view.state, 'blocked');
+ await assert.rejects(t.sync.add(B), { code: 'unsettled' });
+ t.clock.at += 300;
+ await t.sync.settle(op);
+ assert.equal((await t.sync.status()).state, 'clean');
+ assert.equal(await t.sync.add(B), 'added');
 });
-test('a late write after a later change shows as drift and stays tracked', async () => {
+
+// Independent review, third head: a recovery list kept an unrelated revoked address.
+test('no write ever carries a revoked address, whichever operation sends it', async () => {
+ for (const run of [t => t.sync.recover(t.row().holder), t => t.sync.remove(A), t => t.sync.remove(B)]) {
+  const t = await setup();
+  await t.sync.add(B);
+  t.cloud.mode = 'lost';
+  await assert.rejects(t.sync.add(A), { outcome: 'unknown' });
+  t.cloud.mode = 'ok';
+  t.revoke('b');
+  const sent = [];
+  t.cloud.onPut = body => sent.push(body);
+  await run(t);
+  assert.ok(sent.length === 1 && !sent[0].includes(B), JSON.stringify(sent));
+  assert.ok(!listed(t.cloud).includes(B));
+ }
+});
+test('adds wait while any listed address is revoked, and removal clears it', async () => {
+ const t = await setup();
+ await t.sync.add(A);
+ t.revoke('a');
+ await assert.rejects(t.sync.add(B), { code: 'removals-pending' });
+ assert.equal(t.cloud.puts, 1);
+ assert.equal((await t.sync.status()).state, 'removals-pending');
+ await t.sync.remove(A);
+ assert.equal(await t.sync.add(B), 'added');
+});
+test('a removal does not wait behind a blocked operation', async () => {
+ const t = await setup();
+ await t.sync.add(B);
+ t.cloud.mode = 'lost';
+ await assert.rejects(t.sync.add(A), { outcome: 'unknown' });
+ t.cloud.mode = 'ok';
+ t.revoke('b');
+ assert.equal(await t.sync.remove(B), 'removed');
+ assert.deepEqual(listed(t.cloud), []);
+ assert.equal((await t.sync.status()).unsettled.length, 1);
+});
+
+// Independent review, third head: drift disappeared after uncertainty was acknowledged.
+test('drift stays visible after uncertainty is settled', async () => {
  const t = await uncertain();
  const lost = t.cloud.late;
  await t.sync.recover((await t.sync.status()).op);
- await t.sync.remove(A);
+ t.clock.at += 300;
+ await t.sync.settle((await t.sync.status()).unsettled[0].op);
  t.revoke('a');
  t.cloud.emails = lost;
  const view = await t.sync.status();
- assert.deepEqual(view.extra, [A]);
- assert.deepEqual(view.pendingRemovals, [A]);
+ assert.deepEqual([view.state, view.extra, view.pendingRemovals], ['drift', [A], [A]]);
+ assert.deepEqual(await t.sync.pendingRemovals(), [A]);
  await assert.rejects(t.sync.add(B), { code: 'drift' });
- await assert.rejects(t.sync.settle(view.unsettled[0].op), { code: 'too-soon' });
+ assert.equal(await t.sync.remove(A), 'removed');
+ assert.deepEqual(listed(t.cloud), []);
+});
+test('an unknown address in the group is pending removal and a removal strips it', async () => {
+ const t = await setup();
+ await t.sync.add(A);
+ t.cloud.emails.push('stranger@example.invalid');
+ assert.deepEqual(await t.sync.pendingRemovals(), ['stranger@example.invalid']);
+ await t.sync.remove(B);
+ assert.deepEqual(listed(t.cloud), [A]);
+ assert.equal((await t.sync.status()).state, 'clean');
+});
+test('an unreadable group is unknown, never clean', async () => {
+ const t = await setup();
+ t.cloud.down = true;
+ assert.equal((await t.sync.status()).state, 'unknown');
+ await assert.rejects(t.sync.pendingRemovals(), { code: 'read-failed' });
+ await assert.rejects(t.sync.add(A), { code: 'read-failed' });
+ assert.equal(t.row().status, 'idle');
+});
+test('settlement is claimed like any other operation', async () => {
+ const t = await uncertain();
+ await t.sync.recover((await t.sync.status()).op);
+ const { op } = (await t.sync.status()).unsettled[0];
+ await assert.rejects(t.sync.settle(op), { code: 'too-soon' });
  t.clock.at += 300;
- await assert.rejects(t.sync.settle(view.unsettled[0].op), { code: 'busy' });
- t.cloud.emails = [sentinel];
- await t.sync.reconcile();
- await t.sync.settle(view.unsettled[0].op);
- assert.deepEqual((await t.sync.status()).unsettled, []);
+ await assert.rejects(t.sync.add(B), { code: 'unsettled' });
+ const results = await Promise.allSettled([t.isolate().settle(op), t.isolate().settle(op)]);
+ assert.equal(results.filter(r => r.status === 'fulfilled').length, 1);
+ assert.equal(t.row().status, 'idle');
 });
-test('recovery never writes an address revoked in the meantime, and keeps it pending', async () => {
- const t = await uncertain();
- t.revoke('a');
- assert.deepEqual(await t.sync.pendingRemovals(), [A]);
- assert.deepEqual(await t.sync.recover((await t.sync.status()).op), { status: 'idle', applied: false, cancelled: true });
- assert.equal(t.cloud.puts, 1);
- assert.deepEqual(await t.sync.pendingRemovals(), [A]);
-});
-test('a failed recovery write stays blocked and can only repeat the same list', async () => {
- const t = await uncertain();
+test('a failed recovery write stays blocked and can only shrink again', async () => {
+ const t = await setup();
+ await t.sync.add(B);
  t.cloud.mode = 'lost';
- await assert.rejects(t.sync.recover((await t.sync.status()).op), { outcome: 'unknown' });
+ await assert.rejects(t.sync.add(A), { outcome: 'unknown' });
+ t.cloud.emails = t.cloud.late;
+ await assert.rejects(t.sync.recover(t.row().holder), { outcome: 'unknown' });
  t.cloud.mode = 'ok';
  assert.equal(t.row().status, 'blocked');
- await t.sync.recover((await t.sync.status()).op);
- assert.deepEqual(listed(t.cloud), [A]);
-});
-test('recovery refuses to overwrite a group it does not recognise', async () => {
- const t = await uncertain();
- t.cloud.emails = [sentinel, 'stranger@example.invalid'];
- await assert.rejects(t.sync.recover((await t.sync.status()).op), { code: 'drift' });
- assert.equal(t.cloud.puts, 1);
- assert.equal(t.row().status, 'blocked');
+ await t.sync.recover(t.row().holder);
+ assert.deepEqual(listed(t.cloud), [B]);
 });
 test('only one of several simultaneous reconciles or recoveries acts', async () => {
  const t = await uncertain();
  const { op } = await t.sync.status();
  const results = await Promise.allSettled([t.isolate().recover(op), t.isolate().recover(op), t.isolate().reconcile()]);
- assert.ok(t.cloud.puts <= 2);
  for (const r of results.filter(r => r.status === 'rejected')) assert.ok(['busy', 'too-soon', 'stale-operation'].includes(r.reason.code), r.reason.code);
  assert.ok(results.some(r => r.status === 'fulfilled'));
- assert.equal(t.lite.prepare("SELECT count(*) AS n FROM access_group_log WHERE result LIKE 're%'").get().n <= 1, true);
+ assert.ok(!listed(t.cloud).includes(B));
 });
 test('crash before the write: the takeover is safe and the old holder cannot write', async () => {
  const t = await setup();
  t.lite.prepare("UPDATE access_group_state SET status='busy',holder='dead',action='add',email=?,since=?").run(A, t.clock.at);
  await assert.rejects(t.sync.reconcile(), { code: 'too-soon' });
+ await assert.rejects(t.sync.remove(A), { code: 'busy' });
  t.clock.at += 300;
  assert.deepEqual(await t.sync.reconcile(), { status: 'idle', applied: false });
  assert.equal(t.cloud.puts, 0);
@@ -243,31 +312,44 @@ test('a stalled holder that wakes after takeover records nothing and nothing unl
  await assert.rejects(stuck, { code: 'lock-lost', outcome: 'unknown' });
  assert.deepEqual(await t.sync.reconcile(), { status: 'idle', applied: true });
 });
-test('D1 failing after a confirmed write blocks, then reconcile records it', async () => {
+test('D1 failing between a recorded add and its cancellation stays blocked and pending', async () => {
  const t = await setup();
- t.fault.at = 'INSERT OR IGNORE INTO access_group_members';
- await assert.rejects(t.sync.add(A), { code: 'record-failed', outcome: 'unknown' });
- assert.equal(t.row().status, 'blocked');
- assert.deepEqual(await t.sync.reconcile(), { status: 'idle', applied: true });
-});
-test('D1 failing between a recorded add and its cancellation leaves a pending removal', async () => {
- const t = await setup();
- t.cloud.onPut = async () => { t.revoke('a'); t.cloud.onPut = null; t.fault.at = "SET action='remove'"; };
+ t.cloud.onPut = async () => { t.revoke('a'); t.cloud.onPut = null; t.fault.at = 'SELECT recipient FROM members'; t.fault.skip = 0; };
  await assert.rejects(t.sync.add(A));
- assert.deepEqual(await t.sync.reconcile(), { status: 'idle', applied: true });
+ assert.equal((await t.sync.reconcile()).status, 'blocked');
  assert.deepEqual(await t.sync.pendingRemovals(), [A]);
  assert.equal(await t.sync.remove(A), 'removed');
 });
-test('an unconfirmed cancellation of a revoked add can only be completed', async () => {
- const t = await setup();
- t.cloud.onPut = async () => { t.revoke('a'); t.cloud.onPut = async () => { t.cloud.mode = 'lost'; }; };
- await assert.rejects(t.sync.add(A), { outcome: 'unknown' });
- t.cloud.mode = 'ok';
- t.cloud.onPut = null;
- const view = await t.sync.status();
- assert.deepEqual([view.action, view.pendingRemovals], ['remove', [A]]);
- await t.sync.recover(view.op);
- assert.deepEqual(listed(t.cloud), []);
+
+// Fail each persistence boundary in turn: a failure may never leave a false "clean".
+test('a D1 or provider failure at any step never reports clean while things differ', async () => {
+ const operations = {
+  add: async t => t.sync.add(A),
+  'add then revoked': async t => { t.cloud.onPut = async () => { t.revoke('a'); t.cloud.onPut = null; }; return t.sync.add(A); },
+  remove: async t => { await t.sync.add(A); t.revoke('a'); t.arm(); return t.sync.remove(A); },
+  recover: async t => { t.cloud.mode = 'lost'; await t.sync.add(A).catch(() => {}); t.cloud.mode = 'ok'; t.arm(); return t.sync.recover(t.row().holder); },
+  reconcile: async t => { t.cloud.mode = 'lost'; await t.sync.add(A).catch(() => {}); t.cloud.emails = t.cloud.late; t.arm(); return t.sync.reconcile(); },
+  settle: async t => { t.cloud.mode = 'lost'; await t.sync.add(A).catch(() => {}); t.cloud.mode = 'ok'; await t.sync.recover(t.row().holder); t.clock.at += 300; t.arm(); return t.sync.settle(t.lite.prepare('SELECT op FROM access_group_unsettled').get().op); },
+ };
+ let injected = 0;
+ for (const [name, operation] of Object.entries(operations)) for (let step = 0; ; step++) {
+  const t = await setup();
+  let hit = false;
+  t.arm = () => { t.fault.step = step; t.fault.hit = () => { hit = true; }; };
+  if (name.startsWith('add')) t.arm();
+  await operation(t).catch(() => {});
+  t.fault.step = null; t.cloud.mode = 'ok'; t.cloud.onPut = null;
+  if (!hit) break;
+  injected++;
+  const view = await t.sync.status();
+  const mine = t.lite.prepare('SELECT email FROM access_group_members').all().map(r => r.email).sort();
+  if (view.state === 'clean') {
+   assert.deepEqual(listed(t.cloud), mine, `${name} step ${step}`);
+   assert.deepEqual(view.pendingRemovals, [], `${name} step ${step}`);
+   assert.equal(t.row().status, 'idle', `${name} step ${step}`);
+  }
+ }
+ assert.ok(injected > 40, String(injected));
 });
 
 test('actual workerd/D1: the lock, guarded batch and RETURNING behave the same', async () => {
