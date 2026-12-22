@@ -1,0 +1,31 @@
+# Exact mirror of the live membership-notify settings, read back 2026-12-22 (version 438b9ba7).
+# wrangler.toml stays the disabled template. Deploying this file needs Greg's approval.
+# Secrets (NOTION_API_TOKEN, RESEND_API_KEY) are held by Cloudflare and never stored here.
+name = "membership-notify"
+main = "worker.mjs"
+compatibility_date = "2026-09-29"
+workers_dev = false
+preview_urls = false
+routes = []
+# No routes, assets, service bindings, Mail Desk database, or HTTP actions.
+[triggers]
+crons = ["*/5 * * * *"]
+[[d1_databases]]
+binding = "MEMBERSHIP_DB"
+database_name = "bss-membership-requests"
+database_id = "21e13fa1-0ab3-4573-8d20-983c847ba0e9"
+migrations_dir = "../membership/migrations"
+[vars]
+NOTIFY_ENABLED = "true"
+NOTION_ENABLED = "true"
+EMAIL_ENABLED = "true"
+PERMANENT_OWNER_FREE_MODE = "true"
+PERMANENT_OWNER_FREE_DAILY_LIMIT = "1"
+PERMANENT_OWNER_FREE_MONTHLY_LIMIT = "15"
+PERMANENT_OWNER_FREE_ATTESTATION = "resend-free-sending-only-no-overages-v1"
+PERMANENT_OWNER_FREE_ATTESTED_AT_MS = "1792732720818"
+PROVIDER_VERIFIED_UNTIL_MS = "0"
+NOTIFY_START_MS = "1792720128931"
+PROVIDER_DAILY_LIMIT = "0"
+OWNER_EMAIL = "fridman.greg@gmail.com"
+SENDER_EMAIL = "support@bigsoxstudios.com"
