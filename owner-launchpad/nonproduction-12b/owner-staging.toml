@@ -1,0 +1,36 @@
+# Task 12B test only: the existing STAGING Owner Worker. NOT deployed; needs Greg's approval.
+# Use "versions upload", compare every binding, then "versions deploy". Never "deploy".
+# keep_vars and existing secrets are preserved. Set at test time: ACCESS_GROUP_ID (var)
+# and ACCESS_GROUP_TOKEN (secret, entered by Greg).
+# Rollback: version 6ecdcd3d-6ad4-4a42-a38b-59197234e8da.
+name = "bss-owner-launchpad-staging"
+main = "../src/worker.mjs"
+compatibility_date = "2026-10-14"
+workers_dev = true
+preview_urls = false
+keep_vars = true
+
+[vars]
+PORTAL_ACCESS_GROUP = "enabled-12b"
+ACCESS_ACCOUNT_ID = "4c36a1a54dbe7ce85839b555fefb2b72"
+ACCESS_GROUP_NAME = "bss-12b-test-members"
+
+[[d1_databases]]
+binding = "MEMBERSHIP_DB"
+database_name = "bss-owner-preview-20261031"
+database_id = "48b0a0cc-40ad-4495-8883-a42b4a938b71"
+
+[[d1_databases]]
+binding = "PORTAL_DB"
+database_name = "bss-members-portal-phase2"
+database_id = "43a8a15b-e195-4712-9198-1dcc9f0152af"
+
+[[d1_databases]]
+binding = "ACCEPTANCE_MEMBERS"
+database_name = "bss-task12-acceptance-members"
+database_id = "adf83cdc-e8df-4cc4-acd5-3f89ce6f34ea"
+
+[[d1_databases]]
+binding = "ACCEPTANCE_REQUESTS"
+database_name = "bss-task12-acceptance-requests"
+database_id = "5f333c95-de64-4a37-8467-8a0bbba7dd9b"

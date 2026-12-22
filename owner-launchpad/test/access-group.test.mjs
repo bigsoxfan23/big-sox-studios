@@ -26,7 +26,7 @@ test('writes the exact list once, keeps non-default status and reads it back', a
  await f.api.replace([sentinel, 'a@example.invalid']);
  assert.deepEqual(JSON.parse(f.puts()[0].body), { name: 'BSS members', include: [rule(sentinel), rule('a@example.invalid')], exclude: [], require: [], is_default: false });
  assert.deepEqual(await f.api.members(), [sentinel, 'a@example.invalid']);
- assert.ok(f.calls.every(c => c.url.endsWith(`/accounts/${accountId}/access/groups/${groupId}`) && c.redirect === 'error'));
+ assert.ok(f.calls.every(c => c.url.endsWith(`/accounts/${accountId}/access/groups/${groupId}`) && c.redirect === 'manual'));
 });
 test('never writes the Owner, a protected address or a malformed one', async () => {
  const f = fake();

@@ -29,8 +29,9 @@ export function createAccessGroup({ accountId, groupId, groupName, token, ownerE
  const allowed = email => isEmail(email) && email !== sentinel && !forbidden.has(email);
 
  async function call(method, body) {
+  // Workers rejects redirect:'error'. With 'manual' a redirect is simply not ok.
   const response = await send(url, {
-   method, redirect: 'error', signal: AbortSignal.timeout(10000),
+   method, redirect: 'manual', signal: AbortSignal.timeout(10000),
    headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
    body: body && JSON.stringify(body),
   });

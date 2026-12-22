@@ -2,6 +2,7 @@ import {onboardingRoute,onboardingEnabled,withdrawalHoldRequired,onboardingApi,s
 import {welcomeRoute} from './welcome-route.mjs';
 import {welcomeLiveRoute} from './welcome-live-route.mjs';
 import {memberRemovalRoute} from './member-removal-route.mjs';
+import {portalAccessRoute} from './portal-access-route.mjs';
 import { DAY, clean, db, escapeHTML as e, hmac, readBody, requireThat, sameSite, secret } from '../../membership/common.mjs';
 const BASE = '/membership/requests/';
 const COOKIE = '__Host-bss-membership-csrf';
@@ -39,6 +40,8 @@ export async function membershipRoute(request, env, {now = () => Date.now(), res
  if(liveWelcome)return liveWelcome;
  const removal=await memberRemovalRoute(request,env,{now,respond,expiresAt,css});
  if(removal)return removal;
+ const access=await portalAccessRoute(request,env,{now,respond,expiresAt,issue,check,css,cookie:COOKIE});
+ if(access)return access;
  const welcome=await welcomeRoute(request,env,{now,respond,expiresAt,issue,check,css,cookie:COOKIE});
  if(welcome)return welcome;
  const setup=await onboardingRoute(request,env,{now,respond,expiresAt,issue,check,css,cookie:COOKIE});

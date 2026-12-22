@@ -1,0 +1,20 @@
+# Task 12B test only. NOT deployed; creating it needs Greg's approval.
+# Public by design so Access can reach it. It holds no Cloudflare token.
+# Set at test time: ACCESS_GROUP_ID (var) and EVALUATE_SIGNING_KEY (secret).
+name = "bss-12b-test-evaluator"
+main = "../src/access-evaluate-entry.mjs"
+compatibility_date = "2026-10-14"
+workers_dev = true
+preview_urls = false
+
+[vars]
+ACCESS_ISSUER = "https://old-hill-995d.cloudflareaccess.com"
+EVALUATE_LOG_SHAPE = "names-only"
+
+[observability]
+enabled = true
+
+[[d1_databases]]
+binding = "MEMBERS_DB"
+database_name = "bss-members-portal-phase2"
+database_id = "43a8a15b-e195-4712-9198-1dcc9f0152af"
