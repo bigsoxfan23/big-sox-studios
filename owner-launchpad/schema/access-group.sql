@@ -51,6 +51,13 @@ CREATE TABLE access_group_dropped (
 ) STRICT;
 -- One open review per address, however many times the loss is noticed.
 CREATE UNIQUE INDEX access_group_dropped_open ON access_group_dropped(group_id,email) WHERE cleared_at IS NULL;
+-- THE definition of who may hold access: an approved member with no open review for the
+-- group. Every write, record, unlock, status, sign-in check and member request uses this
+-- view, so no path can apply a weaker rule. A group that is not set up has nobody.
+CREATE VIEW access_eligible AS SELECT s.group_id AS group_id, m.recipient AS email
+ FROM access_group_state s JOIN members m
+ WHERE m.role='member' AND m.status IN ('pending','active')
+ AND NOT EXISTS(SELECT 1 FROM access_group_dropped d WHERE d.group_id=s.group_id AND d.email=m.recipient AND d.cleared_at IS NULL);
 -- Changes whenever approvals or group records change, so a status read can tell
 -- whether it saw one consistent picture.
 CREATE TABLE access_revision (id INTEGER PRIMARY KEY CHECK(id=1), n INTEGER NOT NULL) STRICT;

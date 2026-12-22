@@ -81,3 +81,12 @@ test('time and issuer claims are enforced when present', async () => {
   assert.equal((await t.ask(jwt(claims(A, extra)))).status, 403, JSON.stringify(extra));
  }
 });
+test('an open regrant review is a signed no even while an old record remains', async () => {
+ const t = setup();
+ t.lite.prepare("INSERT INTO access_group_dropped(group_id,email,holder,at) VALUES(?,?,'h',1)").run(groupId, A);
+ assert.equal((await answer(await t.ask(jwt(claims())))).success, false);
+ // A review for another group does not leak across; closing this one restores the record.
+ t.lite.prepare('UPDATE access_group_dropped SET cleared_at=2').run();
+ t.lite.prepare("INSERT INTO access_group_dropped(group_id,email,holder,at) VALUES('other',?,'h',1)").run(A);
+ assert.equal((await answer(await t.ask(jwt(claims())))).success, true);
+});

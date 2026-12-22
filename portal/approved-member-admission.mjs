@@ -5,15 +5,19 @@ import {requireOtpIdentity} from './otp-identity.mjs';
 import {normalizeEmail} from './identity.mjs';
 const deny=()=>{throw Error('Approved Member sign-in unavailable.');};
 const id=x=>typeof x==='string'&&/^[A-Za-z0-9_-]{1,128}$/.test(x);
-export function createApprovedMemberAdmission({memberDb,requestDb,sourceDatabase,now=()=>Math.floor(Date.now()/1000)}={}) {
+export function createApprovedMemberAdmission({memberDb,requestDb,sourceDatabase,accessGroupId,now=()=>Math.floor(Date.now()/1000)}={}) {
  if(!memberDb?.prepare||!memberDb?.batch||!requestDb?.prepare||!id(sourceDatabase)||typeof now!=='function')deny();
+ // Task 12B: once an Access group is configured, the Members app uses the same rule as
+ // group changes and sign-in. Unset leaves this check out. A bad value denies everyone.
+ if(accessGroupId!==undefined&&!/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(accessGroupId))deny();
+ const groupRule=accessGroupId===undefined?'':` AND EXISTS(SELECT 1 FROM access_eligible e WHERE e.group_id='${accessGroupId}' AND e.email=m.recipient)`;
  const q=(sql,...args)=>memberDb.prepare(sql).bind(...args);
  function clock(identity){const at=now();if(!Number.isSafeInteger(at)||at<0)deny();requireOtpIdentity(identity,at);if(identity.provider!=='otp')deny();return at;}
  const eligibility=`m.role='member' AND m.status IN ('pending','active') AND o.source_database=?
   AND o.jellyfin_ready_at IS NOT NULL AND w.mode='live' AND w.state='accepted'
   AND w.member_id=m.id AND w.recipient=m.recipient AND w.onboarding_revision=o.revision
   AND NOT EXISTS(SELECT 1 FROM member_approval_holds h
-   WHERE h.source_database=o.source_database AND h.request_id=o.request_id)`;
+   WHERE h.source_database=o.source_database AND h.request_id=o.request_id)${groupRule}`;
  const joins=`members m JOIN member_onboarding o ON o.member_id=m.id
   JOIN welcome_intents w ON w.source_database=o.source_database AND w.request_id=o.request_id`;
  async function candidate(identity) {

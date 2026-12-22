@@ -65,7 +65,7 @@ export function createMemberDashboard({verifyAccess,now=()=>Date.now(),mountPath
    const approvedPath=mountPath==='/'?claimUrl.pathname:(claimUrl.pathname==='/app'?'/':claimUrl.pathname.startsWith('/app/')?claimUrl.pathname.slice(4):null);
    if(approvedMode&&claimUrl.search)return respond(400,'Unavailable','This address is unavailable.');
    if(approvedMode&&approvedPath===null)throw Error('denied');
-   if(!approvedMode && claimUrl.pathname===(mountPath==='/app'?'/app/invite':'/invite') && env.PORTAL_INVITATIONS==='enabled-12-2')
+   if(!approvedMode && env.ACCESS_GROUP_ID===undefined && claimUrl.pathname===(mountPath==='/app'?'/app/invite':'/invite') && env.PORTAL_INVITATIONS==='enabled-12-2')
     return await handleInvitationClaim(request,env,identity,mountPath==='/app'?'/app':'',()=>Math.floor(now()/1000));
    stage='d1-lookup';
    // Legacy lookup is read-only. Explicitly enabled approved admission below
@@ -81,9 +81,11 @@ export function createMemberDashboard({verifyAccess,now=()=>Date.now(),mountPath
     if(!approvedMemberOriginReady(env))throw Error('admission unavailable');
     if((!member||member.status!=='active')&&(!['GET','HEAD'].includes(request.method)
      ||!['/','/services/jellyfin'].includes(approvedPath)))throw Error('denied');
-    await createApprovedMemberAdmission({memberDb:env.DB,requestDb:env.APPROVED_REQUESTS_DB,sourceDatabase:env.APPROVED_REQUESTS_ID,now:()=>Math.floor(now()/1000)}).admit(identity);
+    await createApprovedMemberAdmission({memberDb:env.DB,requestDb:env.APPROVED_REQUESTS_DB,sourceDatabase:env.APPROVED_REQUESTS_ID,accessGroupId:env.ACCESS_GROUP_ID,now:()=>Math.floor(now()/1000)}).admit(identity);
     member=await readMember();
    }
+   // With an Access group configured, only the approved path above checks eligibility.
+   if(env.ACCESS_GROUP_ID!==undefined && !approvedMode && member?.role!=='owner')throw Error('denied');
    stage='member-decode';
    if (!member || typeof member.id!=='string' || !/^[A-Za-z0-9_-]{1,128}$/.test(member.id)) throw Error('denied');
    member.grants=JSON.parse(member.grants);

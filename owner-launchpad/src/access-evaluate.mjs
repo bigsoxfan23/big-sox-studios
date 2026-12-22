@@ -10,6 +10,10 @@ const need = ok => { if (!ok) throw new Error('denied'); };
 const part = value => JSON.parse(decoder.decode(unb64(value)));
 const json = (body, status = 200) => Response.json(body, { status, headers: { 'Cache-Control': 'no-store' } });
 
+// Provisioned AND eligible right now, by the same view every group change uses.
+export const isProvisioned = async (db, groupId, email) => !!await db.prepare(`SELECT 1 AS ok FROM access_group_members g
+  JOIN access_eligible e ON e.group_id=g.group_id AND e.email=g.email WHERE g.group_id=? AND g.email=?`).bind(groupId, email).first();
+
 export function createEvaluator({ fetcher = fetch, now = () => Math.floor(Date.now() / 1000) } = {}) {
  // The identity Access sends, only if Access itself signed it.
  async function claimsFrom(token, issuer) {
@@ -32,10 +36,6 @@ export function createEvaluator({ fetcher = fetch, now = () => Math.floor(Date.n
   need(typeof claims.nonce === 'string' && claims.nonce && typeof claims.identity?.email === 'string');
   return claims;
  }
- const allowed = async (env, email) => !!await env.MEMBERS_DB.prepare(`SELECT 1 AS ok FROM access_group_members g
-   JOIN members m ON m.recipient=g.email
-   WHERE g.group_id=? AND g.email=? AND m.role='member' AND m.status IN ('pending','active')`).bind(env.ACCESS_GROUP_ID, email).first();
-
  return async function handle(request, env) {
   try {
    const issuer = httpsOrigin(env.ACCESS_ISSUER);
@@ -49,7 +49,7 @@ export function createEvaluator({ fetcher = fetch, now = () => Math.floor(Date.n
    need(text.length < 20000);
    const claims = await claimsFrom(JSON.parse(text).token, env.ACCESS_ISSUER);
    let success = false;
-   try { success = await allowed(env, claims.identity.email); } catch { success = false; }
+   try { success = await isProvisioned(env.MEMBERS_DB, env.ACCESS_GROUP_ID, claims.identity.email); } catch { success = false; }
    const signing = await crypto.subtle.importKey('jwk', { kty, n, e, d, p, q, dp, dq, qi }, rsa, false, ['sign']);
    const head = b64(encoder.encode(JSON.stringify({ alg: 'RS256', kid })));
    const body = b64(encoder.encode(JSON.stringify({ success, nonce: claims.nonce, iat: now(), exp: now() + 60 })));

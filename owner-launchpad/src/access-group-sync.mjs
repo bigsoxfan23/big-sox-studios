@@ -1,7 +1,8 @@
 // Task 12B: the only path that changes the Access group. One change at a time per
 // group across all Worker isolates, using a D1 row as the lock. NOT wired to a route.
 // Rules: only add() may grant, and only from a fully clean record. Every other write
-// can only take addresses away. Approval is checked in the same D1 statement that
+// can only take addresses away. "Eligible" has one definition, the access_eligible view:
+// an approved member with no open regrant review. It is checked in the same D1 statement that
 // records a write, and again in the one that releases the lock. Cloudflare applies a
 // write later, so a revocation can land in between: it is corrected, and denial must
 // come from the member database (app and sign-in check), never from the group alone.
@@ -10,8 +11,8 @@ import { AccessGroupError, sameSet, sentinel } from './access-group.mjs';
 
 const quiet = 300; // seconds before a 'busy' lock may be taken over; never proof that a write is over
 const IDLE = "UPDATE access_group_state SET status='idle',holder=NULL,action=NULL,email=NULL,writing=0,target=NULL,since=NULL WHERE group_id=? AND holder=?";
-// True while any address in the JSON list (bound twice) is not an approved member.
-const STALE = "EXISTS(SELECT 1 FROM json_each(?) j WHERE j.value<>? AND NOT EXISTS(SELECT 1 FROM members m WHERE m.recipient=j.value AND m.role='member' AND m.status IN ('pending','active')))";
+// True while any address in the list is not eligible. Binds: JSON list, sentinel, group.
+const STALE = "EXISTS(SELECT 1 FROM json_each(?) j WHERE j.value<>? AND NOT EXISTS(SELECT 1 FROM access_eligible e WHERE e.group_id=? AND e.email=j.value))";
 const fail = (code, outcome) => { throw new AccessGroupError(code, outcome); };
 
 export function createAccessGroupSync({ db, group, groupId, now = () => Math.floor(Date.now() / 1000) }) {
@@ -22,7 +23,7 @@ export function createAccessGroupSync({ db, group, groupId, now = () => Math.flo
  const dropped = async () => (await db.prepare('SELECT email,at FROM access_group_dropped WHERE group_id=? AND cleared_at IS NULL ORDER BY at,email').bind(groupId).all()).results;
  const revision = async () => (await db.prepare('SELECT n FROM access_revision WHERE id=1').first()).n;
  // The authoritative list of who may hold access right now. Owners are never in it.
- const eligible = async () => new Set((await db.prepare("SELECT recipient FROM members WHERE role='member' AND status IN ('pending','active')").all()).results.map(r => r.recipient));
+ const eligible = async () => new Set((await db.prepare('SELECT email FROM access_eligible WHERE group_id=?').bind(groupId).all()).results.map(r => r.email));
  const isOwner = email => db.prepare("SELECT 1 AS ok FROM members WHERE lower(recipient)=? AND role='owner'").bind(email).first();
 
  const release = holder => db.prepare(IDLE).bind(groupId, holder).run();
@@ -32,7 +33,7 @@ export function createAccessGroupSync({ db, group, groupId, now = () => Math.flo
  async function write(holder, list, progress) {
   const text = JSON.stringify(list);
   const marked = await db.prepare(`UPDATE access_group_state SET writing=1,target=?,since=? WHERE group_id=? AND holder=? AND NOT ${STALE} RETURNING holder`)
-   .bind(text, now(), groupId, holder, text, sentinel).first();
+   .bind(text, now(), groupId, holder, text, sentinel, groupId).first();
   if (!marked) fail((await state()).holder === holder ? 'approval-changed' : 'lock-lost');
   progress.sent = true;
   await group.replace(list);
@@ -57,7 +58,7 @@ export function createAccessGroupSync({ db, group, groupId, now = () => Math.flo
    ...list.filter(e => e !== sentinel).map(e => db.prepare(`INSERT INTO access_group_members(group_id,email) SELECT ?,? WHERE ${owns}`).bind(groupId, e, groupId, holder)),
    db.prepare(`INSERT INTO access_group_log(group_id,holder,step,action,email,result,at) SELECT ?,?,?,?,?,?,? WHERE ${owns}`)
     .bind(groupId, holder, step, action, email, result, now(), groupId, holder),
-   db.prepare(`${IDLE} AND NOT ${STALE}`).bind(groupId, holder, text, sentinel),
+   db.prepare(`${IDLE} AND NOT ${STALE}`).bind(groupId, holder, text, sentinel, groupId),
   ]);
   if (!await db.prepare('SELECT 1 AS ok FROM access_group_log WHERE step=?').bind(step).first()) fail('lock-lost', 'unknown');
   return (await state()).holder !== holder;
@@ -108,10 +109,10 @@ export function createAccessGroupSync({ db, group, groupId, now = () => Math.flo
   const holder = await claimIdle('add', email), progress = { sent: false };
   try {
    if (await isOwner(email)) fail('recipient');
+   if ((await dropped()).some(d => d.email === email)) fail('regrant-not-approved');
    const ok = await eligible();
    if (!ok.has(email)) fail('not-approved');
    if ((await unsettled()).length) fail('unsettled');
-   if ((await dropped()).some(d => d.email === email)) fail('regrant-not-approved');
    const mine = await recorded(), before = [sentinel, ...mine], actual = await group.members();
    if (!sameSet(actual, before)) { await block(holder); fail('drift'); }
    if (!mine.every(e => ok.has(e))) fail('removals-pending');
@@ -141,8 +142,8 @@ export function createAccessGroupSync({ db, group, groupId, now = () => Math.flo
    // Stored before anything else is written: approved, on file, but Cloudflare no longer
    // lists them. They stay off until the Owner separately approves a new grant.
    await noteLost(holder, email, actual).run();
-   const ok = await eligible(), mine = await recorded(), held = new Set((await dropped()).map(d => d.email));
-   const list = [sentinel, ...actual.filter(e => e !== sentinel && e !== email && mine.includes(e) && ok.has(e) && !held.has(e))];
+   const ok = await eligible(), mine = await recorded();
+   const list = [sentinel, ...actual.filter(e => e !== sentinel && e !== email && mine.includes(e) && ok.has(e))];
    const changed = mine.includes(email) || actual.includes(email) || !sameSet(actual, list);
    const change = { action: 'remove', email, list, result: 'removed', progress };
    if (!sameSet(actual, list)) await converge(holder, change);
@@ -202,14 +203,21 @@ export function createAccessGroupSync({ db, group, groupId, now = () => Math.flo
      unsettled: open, acknowledged: all.filter(w => w.settled_at !== null), dropped: lost, pendingRemovals, missing, extra };
    }
   },
-  // Separate Owner approval to add back someone a removal found missing.
+  // Separate Owner approval to add back someone a removal found missing. It only closes
+  // the review; add() must still grant. So it needs the old entry gone from both the
+  // record and Cloudflare: otherwise closing the review would itself restore access.
   async approveRegrant(email) {
    if (!group.allowed(email)) fail('recipient');
    const holder = await claimIdle('add', email);
    try {
-    if (!(await eligible()).has(email)) fail('not-approved');
-    await db.prepare('UPDATE access_group_dropped SET cleared_at=? WHERE group_id=? AND email=? AND cleared_at IS NULL AND EXISTS(SELECT 1 FROM access_group_state WHERE group_id=? AND holder=?)')
-     .bind(now(), groupId, email, groupId, holder).run();
+    if (!(await dropped()).some(d => d.email === email)) fail('no-open-review');
+    if ((await group.members()).includes(email)) fail('removals-pending');
+    const done = await db.prepare(`UPDATE access_group_dropped SET cleared_at=? WHERE group_id=? AND email=? AND cleared_at IS NULL
+      AND EXISTS(SELECT 1 FROM access_group_state WHERE group_id=? AND holder=?)
+      AND EXISTS(SELECT 1 FROM members m WHERE m.recipient=access_group_dropped.email AND m.role='member' AND m.status IN ('pending','active'))
+      AND NOT EXISTS(SELECT 1 FROM access_group_members g WHERE g.group_id=access_group_dropped.group_id AND g.email=access_group_dropped.email) RETURNING id`)
+     .bind(now(), groupId, email, groupId, holder).first();
+    if (!done) fail((await recorded()).includes(email) ? 'removals-pending' : 'not-approved');
    } finally { await release(holder); }
   },
   // Never writes to Cloudflare. Unlocks only on proof: no write was sent and the group
@@ -224,8 +232,8 @@ export function createAccessGroupSync({ db, group, groupId, now = () => Math.flo
     if (!row.writing) {
      if (sameSet(actual, [sentinel, ...await recorded()])) { await release(holder); return { status: 'idle', applied: false }; }
     } else {
-     const list = JSON.parse(row.target), ok = await eligible(), held = new Set((await dropped()).map(d => d.email));
-     if (sameSet(actual, list) && list.every(e => e === sentinel || (ok.has(e) && !held.has(e)))
+     const list = JSON.parse(row.target), ok = await eligible();
+     if (sameSet(actual, list) && list.every(e => e === sentinel || ok.has(e))
       && await commit(holder, row.action, row.email, 'reconciled-applied', list)) return { status: 'idle', applied: true };
     }
     // A write may still be on its way. Elapsed time and a single read prove nothing.
@@ -257,7 +265,7 @@ export function createAccessGroupSync({ db, group, groupId, now = () => Math.flo
     // Acknowledged only while this caller still owns the lock and approvals still hold.
     const done = await db.prepare(`UPDATE access_group_unsettled SET settled_at=? WHERE op=? AND group_id=? AND settled_at IS NULL
       AND EXISTS(SELECT 1 FROM access_group_state WHERE group_id=? AND holder=?) AND NOT ${STALE} RETURNING op`)
-     .bind(at, op, groupId, groupId, holder, text, sentinel).first();
+     .bind(at, op, groupId, groupId, holder, text, sentinel, groupId).first();
     if (!done) fail('changed');
    } finally { await release(holder); }
   },

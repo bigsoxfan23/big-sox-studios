@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import { createAccessGroup, sentinel } from '../src/access-group.mjs';
 import { createAccessGroupSync } from '../src/access-group-sync.mjs';
+import { isProvisioned } from '../src/access-evaluate.mjs';
 
 const groupId = '11111111-2222-3333-4444-555555555555';
 const A = 'a@example.invalid', B = 'b@example.invalid';
@@ -62,7 +63,10 @@ async function setup({ initialized = true } = {}) {
  if (initialized) await sync.initialize();
  const row = () => lite.prepare('SELECT * FROM access_group_state').get();
  const revoke = id => lite.prepare("UPDATE members SET status='revoked' WHERE id=?").run(id);
- return { lite, cloud, clock, fault, sync, isolate, row, revoke };
+ // Opens a review directly, for states an interruption can leave behind.
+ const hold = email => lite.prepare("INSERT OR IGNORE INTO access_group_dropped(group_id,email,holder,at) VALUES(?,?,'test',1)").run(groupId, email);
+ const signIn = email => isProvisioned(d1(lite), groupId, email);
+ return { lite, cloud, clock, fault, sync, isolate, row, revoke, hold, signIn };
 }
 const listed = cloud => cloud.emails.filter(e => e !== sentinel).sort();
 
@@ -315,7 +319,7 @@ test('a stalled holder that wakes after takeover records nothing and nothing unl
 });
 test('D1 failing between a recorded add and its cancellation stays blocked and pending', async () => {
  const t = await setup();
- t.cloud.onPut = async () => { t.revoke('a'); t.cloud.onPut = null; t.fault.at = 'SELECT recipient FROM members'; };
+ t.cloud.onPut = async () => { t.revoke('a'); t.cloud.onPut = null; t.fault.at = 'SELECT email FROM access_eligible'; };
  await assert.rejects(t.sync.add(A));
  assert.equal((await t.sync.reconcile()).status, 'blocked');
  assert.deepEqual(await t.sync.pendingRemovals(), [A]);
@@ -363,17 +367,17 @@ test('a revocation at any moment is never left on a released, accepted list', as
   recover: { before: async t => { await t.sync.add(B); t.cloud.mode = 'lost'; await t.sync.add(A).catch(() => {}); t.cloud.mode = 'ok'; }, run: t => t.sync.recover(t.row().holder), who: 'b' },
  };
  let revoked = 0;
- for (const [name, { before, run, who }] of Object.entries(setups)) for (let step = 0; ; step++) {
+ for (const how of ['revoke', 'hold']) for (const [name, { before, run, who }] of Object.entries(setups)) for (let step = 0; ; step++) {
   const t = await setup();
   await before?.(t);
   let hit = false, sentAfter = [], left = step;
-  t.fault.each = () => { if (left-- === 0) { hit = true; t.revoke(who); } };
+  t.fault.each = () => { if (left-- === 0) { hit = true; if (how === 'hold') t.hold(who === 'a' ? A : B); else t.revoke(who); } };
   t.cloud.onPut = list => { if (hit) sentAfter.push(list); };
   const outcome = await run(t).then(() => 'ok', e => e.code);
   t.fault.each = null;
   if (!hit) break;
   revoked++;
-  const email = who === 'a' ? A : B, where = `${name} step ${step} ${outcome}`;
+  const email = who === 'a' ? A : B, where = `${how} ${name} step ${step} ${outcome}`;
   const view = await t.sync.status();
   // A write recorded after the revocation may not carry the revoked address.
   assert.ok(sentAfter.slice(1).every(list => !list.includes(email)), where);
@@ -384,7 +388,7 @@ test('a revocation at any moment is never left on a released, accepted list', as
   }
   assert.ok(!listed(t.cloud).includes(email), where);
  }
- assert.ok(revoked > 30, String(revoked));
+ assert.ok(revoked > 60, String(revoked));
 });
 test('a revocation between the check and the write sends nothing for that address', async () => {
  const t = await setup();
@@ -506,6 +510,92 @@ test('a lost member is noted once, and approval clears it', async () => {
  await t.sync.approveRegrant(B);
  assert.equal(await t.sync.add(B), 'added');
  assert.equal((await t.sync.status()).state, 'clean');
+});
+
+// Independent review, sixth head: an open review was kept but not honoured everywhere.
+// B is under review with its old record and/or group entry still present. Run every
+// operation and check B at every D1 step and provider call.
+test('an open review is honoured by every operation and by sign-in', async () => {
+ const C = 'm0@example.invalid', D = 'm1@example.invalid';
+ const lost = async t => { t.cloud.mode = 'lost'; await t.sync.remove(A).catch(() => {}); t.cloud.mode = 'ok'; };
+ const operations = {
+  'add another': t => t.sync.add(D), 'add B': t => t.sync.add(B), 'add existing': t => t.sync.add(C),
+  'remove another': t => t.sync.remove(A), 'remove B': t => t.sync.remove(B),
+  reconcile: async t => { await lost(t); return t.sync.reconcile(); },
+  'reconcile after landing': async t => { await lost(t); t.cloud.emails = t.cloud.late; return t.sync.reconcile(); },
+  recover: async t => { await lost(t); return t.sync.recover(t.row().holder); },
+  settle: async t => { await lost(t); await t.sync.recover(t.row().holder); t.clock.at += 300; return t.sync.settle((await t.sync.status()).unsettled[0].op); },
+ };
+ for (const [name, run] of Object.entries(operations)) for (const onFile of [true, false]) for (const inGroup of [true, false]) {
+  const t = await setup();
+  for (const email of [A, B, C]) await t.sync.add(email);
+  if (!onFile) t.lite.prepare('DELETE FROM access_group_members WHERE email=?').run(B);
+  if (!inGroup) t.cloud.emails = t.cloud.emails.filter(e => e !== B);
+  t.hold(B);
+  const where = `${name} onFile=${onFile} inGroup=${inGroup}`;
+  const before = await t.sync.status();
+  assert.notEqual(before.state, 'clean', where);
+  assert.equal(before.pendingRemovals.includes(B), onFile || inGroup, where);
+  const checks = [];
+  t.fault.each = () => { checks.push(t.signIn(B)); };
+  t.cloud.onPut = list => { checks.push(t.signIn(B)); assert.ok(!list.includes(B), where); };
+  const outcome = await run(t).then(r => r, e => e.code);
+  t.fault.each = null;
+  assert.ok(checks.length && (await Promise.all(checks)).every(ok => ok === false), where);
+  assert.equal(await t.signIn(B), false, where);
+  // Another member may be added only when nothing of B is left behind.
+  if (name.startsWith('add')) assert.equal(outcome === 'added', name === 'add another' && !onFile && !inGroup, `${where} ${outcome}`);
+  const after = await t.sync.status();
+  assert.notEqual(after.state, 'clean', where);
+  assert.deepEqual(after.dropped.map(d => d.email), [B], where);
+ }
+});
+test('an unrelated add is still possible once the held entry is gone', async () => {
+ const t = await setup();
+ await t.sync.add(A); await t.sync.add(B);
+ t.hold(B);
+ await assert.rejects(t.sync.add('m0@example.invalid'), { code: 'removals-pending' });
+ await t.sync.remove(B);
+ assert.equal(await t.sync.add('m0@example.invalid'), 'added');
+ assert.deepEqual(listed(t.cloud), [A, 'm0@example.invalid']);
+});
+test('approving a regrant never restores access by itself', async () => {
+ const t = await setup();
+ await t.sync.add(A); await t.sync.add(B);
+ await assert.rejects(t.sync.approveRegrant(B), { code: 'no-open-review' });
+ t.hold(B);
+ // Still on file and listed, then on file only, then listed only.
+ await assert.rejects(t.sync.approveRegrant(B), { code: 'removals-pending' });
+ t.cloud.emails = [sentinel, A];
+ await assert.rejects(t.sync.approveRegrant(B), { code: 'removals-pending' });
+ await t.sync.remove(B);
+ t.cloud.emails = [sentinel, A, B];
+ await assert.rejects(t.sync.approveRegrant(B), { code: 'removals-pending' });
+ t.cloud.emails = [sentinel, A];
+ await t.sync.approveRegrant(B);
+ assert.equal(await t.signIn(B), false);
+ assert.equal(await t.sync.add(B), 'added');
+ assert.equal(await t.signIn(B), true);
+ // Withdrawn members cannot have a review approved.
+ t.hold(B); await t.sync.remove(B); t.revoke('b');
+ await assert.rejects(t.sync.approveRegrant(B), { code: 'not-approved' });
+ assert.equal(t.row().status, 'idle');
+});
+test('a failure at any step of approveRegrant leaves B without access', async () => {
+ let injected = 0;
+ for (let step = 0; ; step++) {
+  const t = await setup();
+  await t.sync.add(A); await t.sync.add(B); t.hold(B); await t.sync.remove(B);
+  let hit = false;
+  t.fault.step = step; t.fault.hit = () => { hit = true; };
+  await t.sync.approveRegrant(B).catch(() => {});
+  t.fault.step = null;
+  if (!hit) break;
+  injected++;
+  assert.equal(await t.signIn(B), false, `step ${step}`);
+  assert.ok(!listed(t.cloud).includes(B), `step ${step}`);
+ }
+ assert.ok(injected > 3, String(injected));
 });
 
 test('actual workerd/D1: the lock, guarded batch and RETURNING behave the same', async () => {

@@ -68,6 +68,16 @@ test('failed activation audit cannot leave an unaudited active Member',async()=>
 test('previously valid OTP session cannot bypass Member revocation or approval withdrawal',async()=>{
  for(const kind of ['member','request']){const f=await fixture();await f.api.admit(f.identity);if(kind==='member')f.members.exec("INSERT INTO revocations VALUES('synthetic-revoke','friend','owner',unixepoch('now'))");else f.requests.exec("UPDATE membership_requests SET status='revoked',revision=2");await assert.rejects(f.api.admit(f.identity));assert.equal(f.count('identities'),1);assert.equal(f.count('service_grants'),0);}
 });
+test('an open regrant review denies first login and existing sessions until it is closed',async()=>{
+ const group='11111111-2222-3333-4444-555555555555',setup=async()=>{const f=await fixture();f.members.exec(read('owner-launchpad/schema/access-group.sql'));f.members.exec(`INSERT INTO access_group_state(group_id,status) VALUES('${group}','idle')`);
+  return{...f,api:createApprovedMemberAdmission({...f.opts,accessGroupId:group}),hold:()=>f.members.exec(`INSERT INTO access_group_dropped(group_id,email,holder,at) VALUES('${group}','friend@example.test','h',1)`),close:()=>f.members.exec('UPDATE access_group_dropped SET cleared_at=2')};};
+ const first=await setup();first.hold();await assert.rejects(first.api.admit(first.identity));assert.equal(first.count('identities'),0);assert.equal(first.members.prepare("SELECT status FROM members WHERE id='friend'").get().status,'pending');
+ first.close();assert.equal((await first.api.admit(first.identity)).status,'active');
+ const live=await setup();await live.api.admit(live.identity);live.hold();await assert.rejects(live.api.admit(live.identity));live.close();assert.equal((await live.api.admit(live.identity)).id,'friend');
+ // Configured but not set up, or malformed: nobody gets in.
+ const bare=await fixture();await assert.rejects(createApprovedMemberAdmission({...bare.opts,accessGroupId:group}).admit(bare.identity));
+ for(const accessGroupId of ['',null,"x' OR 1=1 --"])assert.throws(()=>createApprovedMemberAdmission({...bare.opts,accessGroupId}));
+});
 test('real local workerd/D1 concurrent admission, immutable audit, and stale-session revocation denial',async()=>{
  const {Miniflare,NoOpLog,convertV4MiniflareOptions}=await import('miniflare');const mf=new Miniflare(convertV4MiniflareOptions({log:new NoOpLog(),name:'approved-admission-offline',compatibilityDate:'2026-10-14',modules:true,script:'export default {fetch(){return new Response("offline")}}',d1Databases:['REQUESTS','MEMBERS'],outboundService:()=>{throw Error('External services forbidden');}}));
  try{

@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
 import {createMemberDashboard} from '../../portal/member-dashboard.mjs';
 import {welcomeFixture,seed} from './welcome-fixture.mjs';
 const origin='https://members-staging.bigsoxstudios.com';
@@ -40,4 +41,17 @@ test('unexpected query, mount, method, Owner path, missing binding or wrong pin 
 test('new flags are safe-off and preserve existing Owner dashboard authorization',async()=>{
  const f=await fixture();f.memberEnv.PORTAL_APPROVED_MEMBERS='off';assert.equal((await f.request('/app')).status,403);assert.equal(f.portal.prepare('SELECT count(*) n FROM identities').get().n,0);
  f.portal.prepare("INSERT INTO identities VALUES('otp','owner@example.test','owner',unixepoch('now'))").run();f.setIdentity('owner@example.test');f.memberEnv.PORTAL_APPROVED_MEMBERS='enabled-12-approved';const r=await f.request('/app');assert.equal(r.status,200);assert.match(await r.text(),/Owner workspace/);
+});
+test('with an Access group configured, an open regrant review blocks an existing session and its services',async()=>{
+ const group='11111111-2222-3333-4444-555555555555',f=await fixture();await f.request('/app');f.portal.prepare("INSERT INTO service_grants VALUES(?,'jellyfin')").run(f.member.id);
+ f.memberEnv.ACCESS_GROUP_ID=group;assert.equal((await f.request('/app')).status,403); // configured before setup: closed
+ f.portal.exec(readFileSync(new URL('../schema/access-group.sql',import.meta.url),'utf8'));f.portal.exec(`INSERT INTO access_group_state(group_id,status) VALUES('${group}','idle')`);
+ assert.equal((await f.request('/app')).status,200);assert.equal((await f.request('/app/services/jellyfin')).status,303);
+ f.portal.prepare("INSERT INTO access_group_dropped(group_id,email,holder,at) VALUES(?,?,'h',1)").run(group,f.member.recipient);
+ assert.equal((await f.request('/app')).status,403);assert.equal((await f.request('/app/services/jellyfin')).status,403);
+ f.portal.exec('UPDATE access_group_dropped SET cleared_at=2');assert.equal((await f.request('/app')).status,200);
+ // The older sign-in path has no eligibility check, so it is closed to members here.
+ f.memberEnv.PORTAL_APPROVED_MEMBERS='off';assert.equal((await f.request('/app')).status,403);
+ delete f.memberEnv.ACCESS_GROUP_ID;assert.equal((await f.request('/app')).status,200);
+ f.portal.prepare("INSERT INTO identities VALUES('otp','owner@example.test','owner',unixepoch('now'))").run();f.setIdentity('owner@example.test');f.memberEnv.ACCESS_GROUP_ID=group;assert.equal((await f.request('/app')).status,200);
 });
