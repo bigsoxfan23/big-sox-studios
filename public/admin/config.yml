@@ -13,6 +13,11 @@ backend:
 
 publish_mode: editorial_workflow
 
+# Plain lowercase filenames; the site build rejects anything else for updates.
+slug:
+  encoding: ascii
+  clean_accents: true
+
 media_folder: public/media/uploads
 public_folder: /media/uploads
 
@@ -156,7 +161,7 @@ collections:
         search_fields: [title]
         multiple: true
         required: false
-      - { label: More Detail, name: body, widget: markdown, required: false, hint: "Optional. Public information only: no addresses, internal tickets, or private names." }
+      - { label: More Detail, name: detail, widget: text, required: false, hint: "Optional plain text, 2,000 characters at most. Leave a blank line between paragraphs. HTML and Markdown are shown as typed." }
 
   - name: projects
     label: Projects

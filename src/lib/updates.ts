@@ -1,25 +1,28 @@
 import { getCollection } from 'astro:content';
 
 // Titles that differ only by case, punctuation or spacing count as duplicates.
-const normalize = (title: string) => title.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+const normalize = (title: string) => title.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
 
 // Studio Updates, newest first. Every page that shows updates loads them here, so
 // a bad entry stops the build (and the deployment) instead of reaching visitors.
-export async function getUpdates(now = new Date()) {
+// Filenames and dates are checked earlier, in update-files.mjs.
+export async function getUpdates() {
   const projects = new Map((await getCollection('projects')).map(({ data }) => [data.slug, data.title]));
-  const seen = new Map<string, string>();
-  const updates = (await getCollection('updates')).map((entry) => {
-    const { title, date, projects: slugs } = entry.data;
-    const duplicate = seen.get(normalize(title));
-    if (duplicate) throw new Error(`Studio Updates: "${entry.id}" repeats the title of "${duplicate}"`);
-    seen.set(normalize(title), entry.id);
-    if (date > now) throw new Error(`Studio Updates: "${entry.id}" is dated in the future`);
+  const titles = new Set<string>();
+  const updates = (await getCollection('updates')).map(({ id, data }) => {
+    const { projects: slugs, detail, ...rest } = data;
+    const day = isoDate(data.date);
+    const title = normalize(data.title);
+    if (titles.has(title)) throw new Error(`Studio Updates: an entry dated ${day} repeats another entry's title`);
+    titles.add(title);
     const related = slugs.map((slug) => {
       const name = projects.get(slug);
-      if (!name) throw new Error(`Studio Updates: "${entry.id}" links to unknown project "${slug}"`);
+      if (!name) throw new Error(`Studio Updates: an entry dated ${day} links to an unknown project`);
       return { name, href: `/projects/${slug}/` };
     });
-    return { id: entry.id, entry, related, ...entry.data };
+    // Plain text: a blank line starts a new paragraph. Astro escapes any markup.
+    const paragraphs = detail.split(/\n\s*\n/).map((text) => text.trim()).filter(Boolean);
+    return { id, related, paragraphs, ...rest };
   });
   return updates.sort((a, b) => b.date.getTime() - a.date.getTime() || a.title.localeCompare(b.title));
 }
