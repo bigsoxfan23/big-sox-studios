@@ -1,0 +1,17 @@
+---
+import home from '../data/home.json';
+import { formatDate, getUpdates, isoDate } from '../lib/updates';
+const latest = (await getUpdates()).slice(0, 3);
+---
+{latest.length > 0 && <section class="whats-new container" aria-labelledby="whats-new-title">
+  <div class="heading"><div><p class="eyebrow">{home.updatesEyebrow}</p><h2 id="whats-new-title">{home.updatesTitle}</h2></div><a class="all" href="/updates/">{home.updatesLink} <span aria-hidden="true">↗</span></a></div>
+  <ul>{latest.map(({ id, title, date, status, summary }) => <li>
+    <div class="meta"><time datetime={isoDate(date)}>{formatDate(date)}</time><span>{status}</span></div>
+    <div><h3><a href={`/updates/#${id}`}>{title}</a></h3><p>{summary}</p></div>
+  </li>)}</ul>
+</section>}
+<style>
+.whats-new{padding-block:clamp(2.5rem,6vw,5rem);border-top:1px solid var(--border)}.heading{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:1rem 2rem;margin-bottom:1.5rem}.eyebrow{margin:0 0 .4rem}h2{margin:0;font-size:clamp(2.1rem,4.5vw,3.6rem);letter-spacing:-.04em}.all{display:inline-flex;align-items:center;gap:.5rem;min-height:2.75rem;font-weight:800;text-underline-offset:.3rem}.all span{color:var(--accent)}
+ul{margin:0;padding:0;list-style:none}li{display:grid;grid-template-columns:minmax(10rem,1fr) minmax(0,3fr);gap:.75rem 2rem;padding-block:1.35rem;border-top:1px solid var(--border)}.meta{display:flex;flex-direction:column;align-items:start;gap:.5rem;color:var(--muted);font-size:.9rem}.meta span{padding:.35rem .55rem;border:1px solid var(--border);border-radius:999px;color:var(--text);font-size:.68rem;font-weight:850;letter-spacing:.06em;text-transform:uppercase}h3{margin:0 0 .5rem;font-size:clamp(1.4rem,2.4vw,1.9rem);line-height:1.05;overflow-wrap:anywhere}h3 a{text-decoration:none}h3 a:hover{text-decoration:underline;text-decoration-thickness:.06em;text-underline-offset:.12em}li p{max-width:44rem;margin:0;color:var(--muted);line-height:1.6}
+@media(max-width:44rem){li{grid-template-columns:1fr}.meta{flex-direction:row;flex-wrap:wrap;align-items:center;gap:.75rem}}
+</style>

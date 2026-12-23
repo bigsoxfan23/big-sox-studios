@@ -24,7 +24,9 @@ jobs:
       - run: npm ci --include=dev --include=optional
       - run: npm audit --include=dev
       - run: npm audit --omit=dev
+      - run: node scripts/check-public-content.mjs
       - run: npm run validate
+      - run: node --test tests/studio-updates.test.mjs
       - run: npm run test:membership
       - run: npm run test:public
       - run: npm run test:notify
