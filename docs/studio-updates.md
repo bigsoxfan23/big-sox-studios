@@ -103,7 +103,8 @@ drawing. Other rules have a few exceptions, set by file format as well as folder
   numbers. A quoted password, token or bearer value is reported, letters only or not.
 - The named build files, such as workflows and `wrangler.toml`, may hold the same IDs.
 - Other files beside the code, such as CSV, YAML and JSON, may hold only reserved
-  example values.
+  example values. In CSV and TSV files, values below a password or token column header
+  are checked too.
 - Tests may use stand-ins that say so in a separate word, such as `synthetic-token`.
 
 The summary counts the images and drawings to look at by eye. The check reads notes

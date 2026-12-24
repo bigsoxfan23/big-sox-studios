@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { crc32, deflateSync } from 'node:zlib';
 import { checkBinary, checkFile, checkPath, checkText, findPrivateDetails, kindOf, parseTerms, withoutReservedExamples } from '../scripts/check-public-content.mjs';
 
 // Everything here is invented. "~" is removed at run time, so that this file does not
@@ -112,6 +113,32 @@ test('ordinary code and data are not credentials', () => {
   assert.ok(isCredential('tests/a.test.mjs', `key = 'ghp~_synthetic-${run}'`));
 });
 
+test('a credential under a column header is reported on its own line', () => {
+  const lines = (path, text) => checkText(path, x(text)).filter(({ rule }) => rule === 'credential').map(({ line }) => line);
+  for (const [text, expected] of [
+    ['user,password~\nalpha,marmalademarmalade\n', [2]],
+    ['user,token~\nalpha,marmalademarmalade\n', [2]],
+    ['user,password~\r\nalpha,sunshine\r\nbeta,\r\ngamma,moonlight\r\n', [2, 4]],
+    ['"user","password~"\n"alpha","sun,shine"\n', [2]],
+    ['user,password~\nalpha,"sun""shine"\n', [2]],
+    ['note,password~\n"a ""b"", c",sunshine\n', [2]],
+    ['note,password~\n"two\nlines",sunshine\n', [3]],
+    ['password~,user,API Token~,city\nsunshine,alpha,,Springfield\n,beta,abcdefgh,Springfield\n', [2, 3]],
+    ['\ufeffuser;clientSecret~\nalpha;sunshine\n', [2]],
+    ['user\tPassword~ (temporary)\nalpha\tsunshine\n', [2]],
+    ['user|access_key~\nalpha|sunshine\n', [2]],
+    ['Account list\n# note\n\nuser,password~\nalpha,sunshine\n', [5]],
+    ['password~\nsunshine\n', [2]],
+    ['user,password~\n"alpha,sunshine\n', [2]],
+    ['user,password~\nalpha,correct horse battery\n', [2]],
+  ]) for (const path of ['tests/a.csv', 'docs/a.tsv', 'data.CSV']) assert.deepEqual(lines(path, text), expected, JSON.stringify(text));
+  for (const text of [
+    'name,city\nalpha,Springfield\n', 'name,token_count,password_reset_on\nalpha,1000000,2026-10-23\n', 'user,password~\nalpha,\nbeta,n/a\n', 'user,password~\nalpha,********\nbeta,expired\ngamma,not set\ndelta,2026-10-23\n',
+    'user,password~\nalpha,${ALPHA_PASSWORD}\nbeta,required\n', 'field,description\npassword~,Shown once\nusername,The name used to sign in\n', 'title,notes\nHome Lab,"The token, a paper ticket, was lost"\n', 'user,email,password~\nalpha,someone@example.com,\n', '',
+  ]) assert.deepEqual(lines('tests/a.csv', text), [], JSON.stringify(text));
+  assert.deepEqual(checkText('tests/a.csv', 'user,email,token\nalpha,someone@example.com,someone@example.com\n'), [], 'reserved examples stay allowed');
+});
+
 test('a private term is never excepted', () => {
   const terms = parseTerms('Example Codename\nZed');
   const term = (path, text) => checkText(path, text, terms).some(({ rule }) => rule === 'private term');
@@ -163,9 +190,40 @@ test('assets are checked as text or as binary', () => {
   assert.match(names(checkFile('src/data/a.json', Buffer.from('{"a": oops}'))), /not valid JSON/);
 });
 
+// A complete one-pixel PNG with correct checksums, holding the given text chunks.
+const chunk = (type, data) => {
+  const body = Buffer.concat([Buffer.from(type, 'latin1'), Buffer.from(data)]);
+  const size = Buffer.alloc(4), sum = Buffer.alloc(4);
+  size.writeUInt32BE(body.length - 4);
+  sum.writeUInt32BE(crc32(body));
+  return Buffer.concat([size, body, sum]);
+};
+const png = (...notes) => Buffer.concat([Buffer.from('\x89PNG\r\n\x1a\n', 'latin1'), chunk('IHDR', [0, 0, 0, 1, 0, 0, 0, 1, 8, 0, 0, 0, 0]), ...notes, chunk('IDAT', deflateSync(Buffer.alloc(2))), chunk('IEND', [])]);
+const comment = (text) => chunk('tEXt', Buffer.from(`Comment\0${x(text)}`, 'latin1'));
+
+test('notes in a valid PNG are read up to their own end', () => {
+  const check = (...notes) => names(checkFile('public/a.png', png(...notes), parseTerms('Zed')));
+  const phone = comment('512-867-~5309');
+  assert.equal(String.fromCharCode(phone.at(-4)), 'm', 'the checksum starts with a letter, as in the reported file');
+  assert.match(check(phone), /phone number inside the asset/);
+  assert.match(check(comment('A blue square'), phone), /phone number inside the asset/, 'a later note');
+  assert.match(check(chunk('iTXt', Buffer.from(x('Comment\0\0\0\0\x00512-867-~5309')))), /phone number inside the asset/);
+  // Whatever byte the checksum starts with, the result is the same.
+  for (let last = 10; last < 100; last++) {
+    assert.match(check(comment(`on 192.168~.1.${last}`)), /private IP address/);
+    assert.match(check(comment(`${last} by Zed`)), /private term/);
+  }
+  for (const notes of [[], [comment('A blue square')], [comment('Made on 2026-10-23, version 5.6.0~.1')], [chunk('iTXt', Buffer.from('Title\0\0\0\0\0Ñandú logo'))]]) assert.equal(check(...notes), '');
+  // A broken length must not stop the check, or hide text the general scan can read.
+  const broken = png(comment('call 512-555-0100 now'));
+  broken.writeUInt32BE(0xffffffff, 33);
+  assert.match(names(checkBinary(broken)), /phone number/);
+  assert.deepEqual(checkBinary(png().subarray(0, 40)), []);
+});
+
 // The command itself, in throwaway repositories. Each private sample carries a word
 // from ECHO, so any repeated name, value or path is caught.
-const ECHO = /codename|someone|192\.0\.2|terms\.txt|content-check-|zebra|sunshine|abcdef|512-|\.md\b|\.svg\b|\.jpg\b/i;
+const ECHO = /codename|someone|192\.0\.2|terms\.txt|content-check-|zebra|sunshine|marmalade|abcdef|512-|\.md\b|\.svg\b|\.jpg\b|\.png\b|\.csv\b/i;
 const folder = mkdtempSync(join(tmpdir(), 'content-check-'));
 after(() => rmSync(folder, { recursive: true, force: true }));
 const terms = join(folder, 'terms.txt');
@@ -237,6 +295,9 @@ const outgoing = {
   'term in an allowed committer email': [({ commit, git }) => { commit('docs/x.md', 'clean\n'); git('-c', `user.email=12+example-codename@${HIDDEN}`, 'commit', '-q', '--amend', '--no-edit'); }, /private term in the commit message, author or co-author/],
   'term in an allowed co-author email': [({ commit }) => commit('docs/x.md', 'clean\n', `Edit\n\nCo-authored-by: Studio <examplecodename@${HIDDEN}>`), /private term in the commit message, author or co-author/],
   'password in a CSV file': [({ commit }) => commit('tests/zebra.csv', x('user,password~="sunshine"\n')), /line 1: credential/],
+  'password under a CSV header': [({ commit }) => commit('tests/zebra.csv', x('user,password~\nalpha,marmalademarmalade\n')), /file 1 of 1, line 2: credential/],
+  'token under a CSV header': [({ commit }) => commit('tests/zebra.csv', x('user,token~\nalpha,marmalademarmalade\n')), /file 1 of 1, line 2: credential/],
+  'phone number in a valid PNG comment': [({ commit }) => commit('public/zebra.png', png(comment('512-867-~5309'))), /file 1 of 1, phone number inside the asset/],
   'password in a YAML file': [({ commit }) => commit('tests/zebra.yml', x('a: 1\npassword~: sunshine\n')), /line 2: credential/],
   'password in code': [({ commit }) => commit('scripts/zebra.mjs', x('const password~ = "sunshine";\n')), /line 1: credential/],
   'bearer value in code': [({ commit }) => commit('src/lib/zebra.ts', x("const a = 'Bearer~ abcdefghijkl';\n")), /line 1: credential/],

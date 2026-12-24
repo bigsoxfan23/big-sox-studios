@@ -197,6 +197,45 @@ const DATA_CREDENTIALS = [
   ['credential', new RegExp(`${KEY}["']?\\s*[:=>]\\s*(?:"([^"]{6,})"|'([^']{6,})'|([^\\s"',;#<]{6,}))`, 'gi'), ([, a, b, c]) => isLiteral(a ?? b ?? c)],
   ['credential', new RegExp(`${KEY}["']?\\s*[,;|\\t]\\s*["']?([^\\s"',;|]+)`, 'gi'), ([, value]) => looksSecret(value)],
 ];
+// In a table, the name is in the header row and the values are in the rows below it.
+function parseTable(text, separator) {
+  const rows = [];
+  let cells = [], cell = '', quoted = false, line = 1, start = 1;
+  const endCell = () => { cells.push({ text: cell.trim(), line: start }); cell = ''; start = line; };
+  for (let at = 0; at < text.length; at++) {
+    const next = text[at];
+    if (quoted) {
+      if (next === '\n') line++;
+      if (next !== '"') cell += next;
+      else if (text[at + 1] === '"') { cell += '"'; at++; } else quoted = false;
+    } else if (next === '"' && !cell.trim()) { quoted = true; cell = ''; start = line; } else if (next === separator) endCell();
+    else if (next === '\n') { line++; endCell(); rows.push(cells); cells = []; } else cell += next;
+  }
+  endCell();
+  rows.push(cells);
+  return quoted ? null : rows;
+}
+const CREDENTIAL_COLUMN = new RegExp(`(?:${KEY}|passwords|credentials?)(?:_(?:value|text|hash|plain))?_?\\d*$`, 'i');
+// Ordinary entries in such a column: a state, a date or a masked value.
+const NOT_A_VALUE = /^(?:EXAMPLE|(?:un|not[ _-])?(?:changed|set|used|stored|known)|enabled|disabled|active|inactive|expired|missing|pending|revoked|rotated|hidden|redacted|removed|\d{4}-\d{2}-\d{2}(?:[T ][\d:.]+Z?)?|[*•xX.-]+)$/i;
+function tableCredentials(text) {
+  const found = [];
+  for (const separator of [',', ';', '\t', '|']) {
+    // An unclosed quote would hide the rest of the file, so then read quotes as text.
+    const rows = (parseTable(text, separator) ?? parseTable(text.replaceAll('"', ' '), separator))
+      .filter((row) => row.some((cell) => cell.text) && !row[0].text.startsWith('#'));
+    // A title may come before the header, which is the first row with several cells.
+    const top = Math.max(0, rows.findIndex((row) => row.length > 1));
+    // A name that still holds a separator was split by the wrong one.
+    const columns = (rows[top] ?? []).map((cell) => !/[,;\t|]/.test(cell.text) && CREDENTIAL_COLUMN.test(decode(cell.text).replace(/\([^)]*\)/g, '').trim().replace(/\s+/g, '_')));
+    for (const row of rows.slice(top + 1)) {
+      for (const [index, cell] of row.entries()) {
+        if (columns[index] && cell.text.length >= 6 && isLiteral(cell.text) && !NOT_A_VALUE.test(cell.text)) found.push({ line: cell.line, rule: 'credential' });
+      }
+    }
+  }
+  return found;
+}
 // In source, an unquoted value is a variable, so only quoted ones count, plus comments.
 const sourceCredentials = (counts) => [
   ...CREDENTIAL_FORMATS,
@@ -219,7 +258,9 @@ export function checkText(path, text, terms = []) {
   if (kind === 'source' && /\.(?:astro|html)$/i.test(path)) rules = [...rules, ...RULES.filter(([rule]) => rule === 'street address')];
   let readable = kind === 'content' ? text : withoutReservedExamples(text);
   if (/\.svg$/i.test(path)) readable = withoutCoordinates(readable);
-  return ordered([...findPrivateDetails(readable, [], rules), ...findTerms(text, terms)]);
+  const table = /\.(?:csv|tsv)$/i.test(path) ? tableCredentials(readable) : [];
+  const found = [...findPrivateDetails(readable, [], rules), ...table, ...findTerms(text, terms)];
+  return ordered(new Map(found.map((finding) => [`${finding.line} ${finding.rule}`, finding])).values());
 }
 
 // Drawing coordinates look like phone numbers. Leave an attribute out only if all of it
@@ -250,13 +291,27 @@ const isBinary = (bytes) => bytes.includes(0) || !Buffer.from(bytes.toString('ut
 const PRIVATE_IP = ['private IP address', /(?<![\d.])(?:\d{1,3}\.){3}\d{1,3}(?![\d.]*\d)/g, ([ip]) => isIP(ip) === 4 && isPrivateIPv4(ip)];
 const ASSET_RULES = [...RULES.filter(([rule]) => ['credential', 'email address', 'phone number', 'street address', 'private hostname', 'private workspace or console link'].includes(rule)), PRIVATE_IP];
 const runsOf = (text, length) => (text.match(new RegExp(`[^\\p{C}\\ufffd]{${length},}`, 'gu')) ?? []).join('\n');
+// A PNG keeps notes in text chunks. The checksum after a note can look like more of the
+// note, so read each chunk by its stated length. Compressed notes are not read.
+function pngNotes(bytes) {
+  const notes = [];
+  if (bytes.toString('latin1', 0, 8) !== '\x89PNG\r\n\x1a\n') return notes;
+  for (let at = 8; at + 8 <= bytes.length;) {
+    const end = at + 8 + bytes.readUInt32BE(at);
+    const type = bytes.toString('latin1', at + 4, at + 8);
+    if (type === 'tEXt') notes.push(bytes.toString('latin1', at + 8, end));
+    if (type === 'iTXt') notes.push(bytes.toString('utf8', at + 8, end));
+    at = end + 4;
+  }
+  return notes;
+}
 export function checkBinary(bytes, terms = []) {
   const latin = bytes.toString('latin1');
   // Some tools store notes with a zero byte beside every letter.
   const wide = (latin.match(/(?:[\x20-\x7e]\0){3,}[\x20-\x7e]?/g) ?? []).map((text) => text.replaceAll('\0', '')).join('\0');
   const short = terms.filter(({ compact }) => compact.length < 3);
   const long = terms.filter(({ compact }) => compact.length >= 3);
-  const found = [bytes.toString('utf8'), wide].flatMap((text) => [
+  const found = [bytes.toString('utf8'), wide, ...pngNotes(bytes)].flatMap((text) => [
     ...findPrivateDetails(runsOf(text, 8), short, ASSET_RULES),
     ...findTerms(runsOf(text, 3), long),
   ]);
