@@ -4,7 +4,7 @@
  "files": {
   ".github/workflows/validate.yml": {
    "baseBlob": "09ddfb66008557956781927d2caebdec80719215",
-   "approvedBlob": "7da52e429ed4670294cb906171ee12a2a389ee1f",
+   "approvedBlob": "8edf85e07775fbc45f718587c278d488b8ec9015",
    "changes": [
     {
      "commit": "960a92ea2625850bbc35a11824d59dfdf6506005",
@@ -47,6 +47,12 @@
      "pr": 90,
      "status": "proposed in PR 90, pending independent review and owner approval",
      "subject": "Studio Updates: strict dates and filenames, plain text only, stronger privacy checks"
+    },
+    {
+     "commit": "0271d1bbb9f970422f03e1b0993da7b073205896",
+     "pr": 90,
+     "status": "proposed in PR 90, pending independent review and owner approval",
+     "subject": "Studio Updates: screen everything a push publishes, keep logs free of content, wrap long text"
     }
    ]
   },
@@ -640,7 +646,7 @@
   },
   "src/content.config.ts": {
    "baseBlob": "44fa657ae10e54fb6f636d25d0eefd5c42f0c1df",
-   "approvedBlob": "4eff3ebec871bc4e0ed2869deab6dbeb8f29863e",
+   "approvedBlob": "7c8f20c3a2a442b6bcdb6a47928b3a60b3f3f8a9",
    "changes": [
     {
      "commit": "6d87d8401947557ff709ae759463c28200751205",
@@ -653,6 +659,12 @@
      "pr": 90,
      "status": "proposed in PR 90, pending independent review and owner approval",
      "subject": "Studio Updates: strict dates and filenames, plain text only, stronger privacy checks"
+    },
+    {
+     "commit": "0271d1bbb9f970422f03e1b0993da7b073205896",
+     "pr": 90,
+     "status": "proposed in PR 90, pending independent review and owner approval",
+     "subject": "Studio Updates: screen everything a push publishes, keep logs free of content, wrap long text"
     }
    ]
   },
