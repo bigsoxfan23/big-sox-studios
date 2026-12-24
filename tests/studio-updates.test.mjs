@@ -1,14 +1,9 @@
 import assert from 'node:assert/strict';
-import { execFile } from 'node:child_process';
-import { cp, mkdir, mkdtemp, readFile, readdir, rm, symlink, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { readFile, readdir } from 'node:fs/promises';
 import { join } from 'node:path';
-import { after, test } from 'node:test';
-import { fileURLToPath } from 'node:url';
-import { promisify } from 'node:util';
+import { test } from 'node:test';
+import { build, root, update } from './support/update-builds.mjs';
 import { checkUpdateText, isCalendarDate, isUpdateFilename, studioToday } from '../src/lib/update-files.mjs';
-
-const root = fileURLToPath(new URL('../', import.meta.url));
 
 // Checks that hold for any valid set of entries, including none.
 async function checkSite(folder) {
@@ -72,29 +67,6 @@ test('filenames that could collide or hide are refused', () => {
   }
 });
 
-// Real builds of a copy of the site, each with its own set of updates.
-const copies = [];
-after(() => Promise.all(copies.map((folder) => rm(folder, { recursive: true, force: true }))));
-async function build(updates) {
-  const folder = await mkdtemp(join(tmpdir(), 'studio-updates-'));
-  copies.push(folder);
-  for (const item of ['src', 'public', 'membership', 'astro.config.mjs', 'package.json', 'tsconfig.json']) await cp(join(root, item), join(folder, item), { recursive: true });
-  await symlink(join(root, 'node_modules'), join(folder, 'node_modules'), 'dir');
-  const target = join(folder, 'src/content/updates');
-  await rm(target, { recursive: true });
-  await mkdir(target);
-  for (const [name, text] of Object.entries(updates)) {
-    await mkdir(join(target, name, '..'), { recursive: true });
-    await writeFile(join(target, name), text);
-  }
-  const result = await promisify(execFile)(process.execPath, [join(root, 'node_modules/astro/bin/astro.mjs'), 'build'], {
-    cwd: folder, env: { ...process.env, ASTRO_TELEMETRY_DISABLED: '1' }, maxBuffer: 1 << 26,
-  }).then(({ stdout, stderr }) => ({ ok: true, log: stdout + stderr }), ({ stdout, stderr }) => ({ ok: false, log: stdout + stderr }));
-  return { folder, ...result };
-}
-const update = ({ title = 'An update', date = '2026-01-31', status = 'Completed', extra = '' } = {}) =>
-  `---\ntitle: ${JSON.stringify(title)}\ndate: ${date}\nstatus: ${status}\nsummary: "Synthetic."\n${extra}---\n`;
-
 test('a site with no updates builds and hides the homepage section', async () => {
   const { folder, ok, log } = await build({ '.gitkeep': '' });
   assert.ok(ok, log);
@@ -122,24 +94,45 @@ test('more than three updates, optional fields and unsafe markup all render safe
   assert.ok(home.includes('Four &lt;b&gt;x&lt;/b&gt;'));
 });
 
-test('bad entries stop the build without repeating their text', async () => {
-  const marker = 'zebra-marker';
-  const cases = [
-    ['impossible date', { [`2026-01-31-${marker}.md`]: update({ title: marker, date: '2026-02-30' }) }, /calendar day/],
-    ['timestamp', { [`2026-01-31-${marker}.md`]: update({ title: marker, date: '2026-01-31T23:30:00-06:00' }) }, /calendar day/],
-    ['future date', { [`2099-01-01-${marker}.md`]: update({ title: marker, date: '2099-01-01' }) }, /future/],
-    ['colliding filenames', { '2026-01-31-a-b.md': update(), [`2026-01-31-A ${marker}.md`]: update({ title: 'Other' }) }, /names must look like/],
-    ['subfolder', { [`${marker}/2026-01-31-a.md`]: update() }, /names must look like/],
-    ['Markdown body', { [`2026-01-31-${marker}.md`]: `${update()}<script>${marker}</script>\n` }, /below the frontmatter/],
-    ['repeated title', { '2026-01-31-a.md': update({ title: `${marker} one` }), '2026-01-30-b.md': update({ title: `${marker.toUpperCase()}: One!`, date: '2026-01-30' }) }, /repeats another entry/],
-    ['unknown project', { '2026-01-31-a.md': update({ extra: `projects: [${marker}]\n` }) }, /unknown project/],
-    ['slug override', { '2026-01-31-a.md': update({ extra: 'slug: same\n' }), '2026-01-30-b.md': update({ title: 'Other', date: '2026-01-30', extra: 'slug: same\n' }) }, /slug/],
-    ['invalid status', { '2026-01-31-a.md': update({ status: 'Shipped' }) }, /status/],
-  ];
-  for (const [name, files, expected] of cases) {
+// Every name, value and key below contains the marker, so any echo is caught.
+const marker = 'zebra-marker';
+const named = (text) => ({ [`2026-01-31-${marker}.md`]: text });
+const failures = {
+  'impossible date': [named(update({ title: marker, date: '2026-02-30' })), /file 1 of 1.*calendar day/],
+  timestamp: [named(update({ title: marker, date: '2026-01-31T23:30:00-06:00' })), /calendar day/],
+  'future date': [{ [`2099-01-01-${marker}.md`]: update({ title: marker, date: '2099-01-01' }) }, /future/],
+  'colliding filenames': [{ '2026-01-31-a-b.md': update(), [`2026-01-31-A ${marker}.md`]: update({ title: 'Other' }) }, /names must look like/],
+  subfolder: [{ [`${marker}/2026-01-31-a.md`]: update() }, /names must look like/],
+  'Markdown body': [named(`${update()}<script>${marker}</script>\n`), /below the frontmatter/],
+  'repeated title': [{ '2026-01-31-a.md': update({ title: `${marker} one` }), '2026-01-30-b.md': update({ title: `${marker.toUpperCase()}: One!`, date: '2026-01-30' }) }, /repeats another entry/],
+  'unknown project': [named(update({ extra: `projects: [${marker}]\n` })), /unknown project/],
+  'slug override': [named(update({ extra: `slug: ${marker}\n` })), /field that is not allowed/],
+  'unknown field': [named(update({ extra: `${marker}-key: ${marker}\n` })), /field that is not allowed/],
+  'invalid status': [named(update({ status: marker })), /status is missing or not allowed/],
+  'wrong type': [named(update({ extra: `detail: { ${marker}: 1 }\n` })), /detail is missing or not allowed/],
+  'too long': [named(update({ summary: `${marker}${'x'.repeat(320)}` })), /summary is missing or not allowed/],
+  'malformed YAML': [named(update({ extra: `detail: [${marker}\n` })), /not valid YAML/],
+  'repeated YAML key': [named(update({ extra: `title: ${marker}\n` })), /not valid YAML/],
+  'undefined YAML alias': [named(update({ extra: `detail: *${marker}\n` })), /not valid YAML/],
+};
+for (const [name, [files, expected]] of Object.entries(failures)) {
+  test(`a bad entry stops the build and is not echoed: ${name}`, async () => {
     const { ok, log } = await build(files);
-    assert.ok(!ok, `${name} must stop the build`);
-    assert.match(log, expected, name);
-    assert.doesNotMatch(log, new RegExp(marker, 'i'), `${name} must not echo file text`);
+    assert.ok(!ok, 'the build must stop');
+    assert.match(log, expected);
+    assert.doesNotMatch(log, new RegExp(marker, 'i'), 'the log repeats a name, value or key');
+  });
+}
+
+test('mistakes in project pages are not echoed either', async () => {
+  const path = `src/content/projects/${marker}.md`;
+  for (const [text, expected] of [
+    [`---\ntitle: [${marker}\n---\n`, /Projects:[\s\S]*not valid YAML/],
+    [`---\ntitle: ${marker}\nslug: x\nheroMedia: ${marker}\n---\n`, /Projects:[\s\S]*heroMedia is missing or not allowed/],
+  ]) {
+    const { ok, log } = await build({ '.gitkeep': '' }, { [path]: text });
+    assert.ok(!ok);
+    assert.match(log, expected);
+    assert.doesNotMatch(log, new RegExp(marker, 'i'));
   }
 });

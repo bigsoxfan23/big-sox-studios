@@ -4,7 +4,6 @@
 // or unexpected filenames, since build logs for this repository are public.
 import { readdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { fileURLToPath } from 'node:url';
 
 const FILENAME = /^\d{4}-\d{2}-\d{2}-[a-z0-9]+(?:-[a-z0-9]+)*\.md$/;
 const DATE_LINE = /^date:[ \t]*(["']?)(\d{4}-\d{2}-\d{2})\1[ \t]*$/;
@@ -35,8 +34,7 @@ export function checkUpdateText(text, today = studioToday()) {
   return problems;
 }
 
-export async function checkUpdateFiles(location, today = studioToday()) {
-  const folder = location instanceof URL ? fileURLToPath(location) : location;
+export async function checkUpdateFiles(folder, today = studioToday()) {
   const problems = [];
   const names = (await readdir(folder, { withFileTypes: true }))
     .filter(({ name }) => name !== '.gitkeep')
