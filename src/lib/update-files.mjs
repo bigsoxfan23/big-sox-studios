@@ -51,3 +51,20 @@ export async function checkUpdateFiles(folder, today = studioToday()) {
   }
   if (problems.length) throw new Error(`Studio Updates:\n- ${problems.join('\n- ')}`);
 }
+
+// Keeps /updates/ short: the newest entries stay open and the rest fold away by
+// year. Expects newest first.
+/**
+ * @template {{ date: Date }} T
+ * @param {T[]} updates
+ * @param {number} [keep]
+ * @returns {{ year?: number, items: T[] }[]}
+ */
+export function foldArchive(updates, keep = 10) {
+  const byYear = new Map();
+  for (const update of updates.slice(keep)) {
+    const year = update.date.getUTCFullYear();
+    byYear.set(year, [...(byYear.get(year) ?? []), update]);
+  }
+  return [{ items: updates.slice(0, keep) }, ...[...byYear].map(([year, items]) => ({ year, items }))];
+}

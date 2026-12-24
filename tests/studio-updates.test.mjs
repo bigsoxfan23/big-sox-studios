@@ -3,7 +3,7 @@ import { readFile, readdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { build, root, update } from './support/update-builds.mjs';
-import { checkUpdateText, isCalendarDate, isUpdateFilename, studioToday } from '../src/lib/update-files.mjs';
+import { checkUpdateText, foldArchive, isCalendarDate, isUpdateFilename, studioToday } from '../src/lib/update-files.mjs';
 
 // Checks that hold for any valid set of entries, including none.
 async function checkSite(folder) {
@@ -85,13 +85,28 @@ test('more than three updates, optional fields and unsafe markup all render safe
   assert.ok(ok, log);
   const { home, archive, ids } = await checkSite(folder);
   assert.equal(ids.length, 5);
-  const main = archive.match(/<main[\s\S]*<\/main>/)[0];
+  // The page's own same-origin script is the one tag allowed.
+  const main = archive.match(/<main[\s\S]*<\/main>/)[0].replace('<script src="/updates-fold.js"></script>', '');
   assert.doesNotMatch(main, /<(?:script|img|iframe|b)\b/i);
   assert.doesNotMatch(main, /<[^>]+\s(?:on\w+|href="javascript:)/i);
   assert.ok(main.includes('&lt;script&gt;alert(1)&lt;/script&gt;'), 'markup is shown as text');
   assert.equal([...main.matchAll(/class="detail"/g)].length, 2, 'a blank line starts a paragraph');
   assert.equal([...main.matchAll(/href="\/projects\/studio-home-lab\/"/g)].length, 1, 'a repeated project is linked once');
   assert.ok(home.includes('Four &lt;b&gt;x&lt;/b&gt;'));
+});
+
+test('older updates fold by year, with nothing lost', async () => {
+  const days = [...Array.from({ length: 11 }, (_, i) => `2026-02-${String(i + 1).padStart(2, '0')}`), '2025-12-30', '2025-06-01'].sort().reverse();
+  const folded = foldArchive(days.map((day) => ({ date: new Date(day) })));
+  assert.deepEqual(folded.map(({ year, items }) => [year, items.length]), [[undefined, 10], [2026, 1], [2025, 2]]);
+  assert.deepEqual(foldArchive([]), [{ items: [] }]);
+
+  const { folder, ok, log } = await build(Object.fromEntries(days.map((day) => [`${day}-a.md`, update({ title: day, date: day })])));
+  assert.ok(ok, log);
+  const { archive } = await checkSite(folder);
+  const [open, ...older] = archive.split('<details class="older"');
+  assert.equal([...open.matchAll(/<article /g)].length, 10);
+  assert.deepEqual(older.map((part) => [...part.matchAll(/<article /g)].length), [1, 2]);
 });
 
 // Every name, value and key below contains the marker, so any echo is caught.
