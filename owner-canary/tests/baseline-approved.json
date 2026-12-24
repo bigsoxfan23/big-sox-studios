@@ -748,7 +748,7 @@
   },
   "src/pages/index.astro": {
    "baseBlob": "aa473607386fb9fd4502d5aee70e90b2f801e227",
-   "approvedBlob": "d8fddf35c0c95588d3ee501aca1aeea1229b638b",
+   "approvedBlob": "417d5ca9fab4a54f28a5d0cba14e4c6191fdb889",
    "changes": [
     {
      "commit": "6d87d8401947557ff709ae759463c28200751205",
@@ -761,6 +761,12 @@
      "pr": 91,
      "status": "proposed in PR 91, pending owner approval",
      "subject": "Homepage: put public work first and make every status honest"
+    },
+    {
+     "commit": "64251ed5920f1f8e22b36dbe1728648976c26ba6",
+     "pr": 94,
+     "status": "approved by owner before merge, no independent review",
+     "subject": "Remove the line above Explore"
     }
    ]
   },
