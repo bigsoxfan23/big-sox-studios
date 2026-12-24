@@ -1,4 +1,5 @@
 import { getCollection } from 'astro:content';
+import { foldArchive } from './update-files.mjs';
 
 // Titles that differ only by case, punctuation or spacing count as duplicates.
 const normalize = (title: string) => title.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
@@ -33,3 +34,12 @@ export const formatDate = (date: Date) =>
 export const formatMonth = (date: Date) =>
   date.toLocaleDateString('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' });
 export const isoDate = (date: Date) => date.toISOString().slice(0, 10);
+
+// The archive page's layout: open entries, then one folded group per year.
+export const archiveGroups = (updates: Awaited<ReturnType<typeof getUpdates>>) =>
+  foldArchive(updates).map(({ year, items }) => ({
+    year,
+    count: items.length,
+    months: [...new Set(items.map(({ date }) => formatMonth(date)))]
+      .map((month) => ({ month, items: items.filter(({ date }) => formatMonth(date) === month) })),
+  }));

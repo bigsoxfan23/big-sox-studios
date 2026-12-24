@@ -1,7 +1,8 @@
 # Studio Updates
 
 Dated announcements live in `src/content/updates/`, one file each. The homepage
-shows the latest three under Milestones. `/updates/` shows all of them.
+shows the latest three under Milestones. `/updates/` shows the newest ten, with older
+ones folded by year.
 
 ## Entry format
 
