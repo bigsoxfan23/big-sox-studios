@@ -12,29 +12,37 @@
     "projects": {
       "title": "Projects",
       "kicker": "Builds & experiments",
-      "copy": "Things I’m making, testing, learning, and occasionally turning into something useful."
+      "copy": "Things I’m making, testing, learning, and occasionally turning into something useful.",
+      "action": "Browse the shelf"
     },
     "agents": {
       "title": "AI Agents",
       "kicker": "Meet the team",
-      "copy": "A peek inside the small crew of AI agents helping ideas move from curious to working."
+      "copy": "Profiles of Otto, Porter, and Trace: what each one does, where the guardrails are, and how they work together.",
+      "action": "Meet the agents"
     },
     "austin": {
       "title": "Austin Favorites",
       "kicker": "Curated by Greg & Sarah",
-      "copy": "The places, meals, and local finds we’d actually tell a friend to try."
+      "copy": "The places, meals, and local finds we’d actually tell a friend to try. We’re still writing up the list.",
+      "action": "See what’s coming"
     },
     "about": {
       "title": "About",
       "kicker": "Behind the studio",
-      "copy": "A little about me, the interests behind the work, and why this place exists."
+      "copy": "Who’s behind the studio, what it’s for, and an org chart with a Chief Sock Officer.",
+      "action": "Meet the tiny team"
     }
   },
   "updatesEyebrow": "Around the studio",
-  "updatesTitle": "What's New",
+  "updatesTitle": "Milestones",
   "updatesLink": "All studio updates",
+  "membersEyebrow": "Invite only · Requests open",
+  "membersTitle": "There’s a members side, too.",
+  "membersCopy": "A private corner for friends and family, with shared media now and game nights planned. Greg reads every request himself.",
+  "membersLink": "How membership works",
   "newsletterEyebrow": "Studio notes",
   "newsletterTitle": "Worth sending.\nNot just sending.",
-  "newsletterCopy": "An occasional dispatch when there’s a project, find, experiment, or idea worth sharing. No content treadmill.",
-  "newsletterButton": "Join the newsletter"
+  "newsletterCopy": "An occasional dispatch when there’s a project, find, experiment, or idea worth sharing. Short, by email, on no set schedule. No content treadmill. Sign-ups aren’t open yet.",
+  "newsletterButton": "About the newsletter"
 }

@@ -60,3 +60,14 @@ test('CMS editor is copied unchanged into the build', async () => {
     await readFile(new URL('../public/admin/index.html', import.meta.url), 'utf8'),
   );
 });
+
+test('homepage: public work comes first, and unfinished pages do not promise more than they have', async () => {
+  const main = (await readFile(new URL('../dist/index.html', import.meta.url), 'utf8')).match(/<main\b[\s\S]*<\/main>/)[0];
+  assert.ok(main.indexOf('id="explore"') < main.indexOf('href="/members"'), 'Members comes after the four doors');
+  const actions = [...main.matchAll(/<strong\b[^>]*>([\s\S]*?)<\/strong>/g)].map(([, label]) => text(label));
+  assert.equal(new Set(actions).size, 4, 'Each door says where it goes');
+  assert.doesNotMatch(main, /in development|undefined/i);
+  for (const route of ['newsletter', 'austin-favorites']) {
+    assert.doesNotMatch(await readFile(new URL(`../dist/${route}/index.html`, import.meta.url), 'utf8'), /Foundation|implementation batch/);
+  }
+});

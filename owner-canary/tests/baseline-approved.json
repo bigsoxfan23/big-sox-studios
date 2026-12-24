@@ -580,7 +580,7 @@
   },
   "public/admin/config.yml": {
    "baseBlob": "1393eff44738316774a9d660293998b12f6097e7",
-   "approvedBlob": "6f22b40c4a6cccf9b2eb6c635938a6e22acfd36e",
+   "approvedBlob": "738796da9d37cb88b5ec8d54012da98ec98f9981",
    "changes": [
     {
      "commit": "6d87d8401947557ff709ae759463c28200751205",
@@ -593,6 +593,24 @@
      "pr": 90,
      "status": "proposed in PR 90, pending independent review and owner approval",
      "subject": "Studio Updates: strict dates and filenames, plain text only, stronger privacy checks"
+    },
+    {
+     "commit": "23c3fca3a47f4b16da921a1a27424b8d56c2b59a",
+     "pr": 91,
+     "status": "proposed in PR 91, pending owner approval",
+     "subject": "Homepage: put public work first and make every status honest"
+    }
+   ]
+  },
+  "src/components/PlaceholderPage.astro": {
+   "baseBlob": "510974c9f7f5ce747ac1861762fbe61c143f19a2",
+   "approvedBlob": "b431cb1d8a69421223cc11bbcf6e390d9581db31",
+   "changes": [
+    {
+     "commit": "23c3fca3a47f4b16da921a1a27424b8d56c2b59a",
+     "pr": 91,
+     "status": "proposed in PR 91, pending owner approval",
+     "subject": "Homepage: put public work first and make every status honest"
     }
    ]
   },
@@ -610,7 +628,7 @@
   },
   "src/components/SiteHeader.astro": {
    "baseBlob": "c9c0a5391eb8c702a993ac3a3fc0c7f19feb5e4b",
-   "approvedBlob": "06966cf4840559e7822b4fde863842eac7c1e597",
+   "approvedBlob": "69945d434df148d9700c0111c4c8b582133b5464",
    "changes": [
     {
      "commit": "960a92ea2625850bbc35a11824d59dfdf6506005",
@@ -629,6 +647,12 @@
      "pr": 83,
      "status": "merged to main",
      "subject": "content(task12): invite-only members wording and Member Sign In link"
+    },
+    {
+     "commit": "23c3fca3a47f4b16da921a1a27424b8d56c2b59a",
+     "pr": 91,
+     "status": "proposed in PR 91, pending owner approval",
+     "subject": "Homepage: put public work first and make every status honest"
     }
    ]
   },
@@ -670,13 +694,31 @@
   },
   "src/data/home.json": {
    "baseBlob": "b2260a3bbed910a9a991d1cff93fd2d6d465e957",
-   "approvedBlob": "9f8dad9143d1e17269c59d8020bce06b2a05ca7f",
+   "approvedBlob": "cd70940ccb226bce24a772a5b415dde1bc7ed119",
    "changes": [
     {
      "commit": "6d87d8401947557ff709ae759463c28200751205",
      "pr": 90,
      "status": "proposed in PR 90, pending independent review and owner approval",
      "subject": "Add Studio Updates: What's New, /updates/ archive, CMS collection and content checks"
+    },
+    {
+     "commit": "23c3fca3a47f4b16da921a1a27424b8d56c2b59a",
+     "pr": 91,
+     "status": "proposed in PR 91, pending owner approval",
+     "subject": "Homepage: put public work first and make every status honest"
+    }
+   ]
+  },
+  "src/data/newsletter.json": {
+   "baseBlob": "5b3a2d3eb2c49a926eccfa971c5d73a5cf342efc",
+   "approvedBlob": "57ff93cc79b79293ce3252b3be7db596756ebef1",
+   "changes": [
+    {
+     "commit": "23c3fca3a47f4b16da921a1a27424b8d56c2b59a",
+     "pr": 91,
+     "status": "proposed in PR 91, pending owner approval",
+     "subject": "Homepage: put public work first and make every status honest"
     }
    ]
   },
@@ -706,13 +748,19 @@
   },
   "src/pages/index.astro": {
    "baseBlob": "aa473607386fb9fd4502d5aee70e90b2f801e227",
-   "approvedBlob": "8ba5e16d616329ce41d8fd5e1ddcb1c853ca55fe",
+   "approvedBlob": "d8fddf35c0c95588d3ee501aca1aeea1229b638b",
    "changes": [
     {
      "commit": "6d87d8401947557ff709ae759463c28200751205",
      "pr": 90,
      "status": "proposed in PR 90, pending independent review and owner approval",
      "subject": "Add Studio Updates: What's New, /updates/ archive, CMS collection and content checks"
+    },
+    {
+     "commit": "23c3fca3a47f4b16da921a1a27424b8d56c2b59a",
+     "pr": 91,
+     "status": "proposed in PR 91, pending owner approval",
+     "subject": "Homepage: put public work first and make every status honest"
     }
    ]
   },

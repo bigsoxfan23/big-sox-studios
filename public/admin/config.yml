@@ -47,6 +47,7 @@ singletons:
               - { label: Title, name: title, widget: string }
               - { label: Kicker, name: kicker, widget: string }
               - { label: Description, name: copy, widget: text }
+              - { label: Link Label, name: action, widget: string }
           - label: AI Agents
             name: agents
             widget: object
@@ -54,6 +55,7 @@ singletons:
               - { label: Title, name: title, widget: string }
               - { label: Kicker, name: kicker, widget: string }
               - { label: Description, name: copy, widget: text }
+              - { label: Link Label, name: action, widget: string }
           - label: Austin Favorites
             name: austin
             widget: object
@@ -61,6 +63,7 @@ singletons:
               - { label: Title, name: title, widget: string }
               - { label: Kicker, name: kicker, widget: string }
               - { label: Description, name: copy, widget: text }
+              - { label: Link Label, name: action, widget: string }
           - label: About
             name: about
             widget: object
@@ -68,9 +71,14 @@ singletons:
               - { label: Title, name: title, widget: string }
               - { label: Kicker, name: kicker, widget: string }
               - { label: Description, name: copy, widget: text }
-      - { label: What's New Eyebrow, name: updatesEyebrow, widget: string }
-      - { label: What's New Heading, name: updatesTitle, widget: string }
-      - { label: What's New Link, name: updatesLink, widget: string }
+              - { label: Link Label, name: action, widget: string }
+      - { label: Milestones Eyebrow, name: updatesEyebrow, widget: string }
+      - { label: Milestones Heading, name: updatesTitle, widget: string }
+      - { label: Milestones Link, name: updatesLink, widget: string }
+      - { label: Members Eyebrow, name: membersEyebrow, widget: string, hint: "Keep this in step with the status on the Members page." }
+      - { label: Members Heading, name: membersTitle, widget: string }
+      - { label: Members Description, name: membersCopy, widget: text }
+      - { label: Members Link, name: membersLink, widget: string }
       - { label: Newsletter Eyebrow, name: newsletterEyebrow, widget: string }
       - { label: Newsletter Heading, name: newsletterTitle, widget: text, hint: "A line break is preserved in the public heading." }
       - { label: Newsletter Description, name: newsletterCopy, widget: text }

@@ -1,5 +1,5 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
-const{title,eyebrow='Big Sox Studios',description,placeholder='This area will be designed and populated in a later implementation batch.',metaTitle=title,metaDescription=description}=Astro.props;
+const{title,eyebrow='Big Sox Studios',description,placeholder='This page isn’t ready yet. It’ll fill in when there’s something worth sharing.',metaTitle=title,metaDescription=description}=Astro.props;
 ---
-<BaseLayout title={metaTitle} description={metaDescription}><div class="container"><p class="eyebrow">{eyebrow}</p><h1>{title}</h1><p class="lede">{description}</p><section class="placeholder" aria-label="Foundation placeholder"><strong>Foundation route ready.</strong><p>{placeholder}</p></section></div></BaseLayout>
+<BaseLayout title={metaTitle} description={metaDescription}><div class="container"><p class="eyebrow">{eyebrow}</p><h1>{title}</h1><p class="lede">{description}</p><section class="placeholder" aria-label="Page status"><strong>Still on the workbench.</strong><p>{placeholder}</p></section></div></BaseLayout>
