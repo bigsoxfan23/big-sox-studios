@@ -5,11 +5,12 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { checkBinary, checkFile, checkPath, checkText, findPrivateDetails, parseTerms, withoutReservedExamples } from '../scripts/check-public-content.mjs';
+import { checkBinary, checkFile, checkPath, checkText, findPrivateDetails, kindOf, parseTerms, withoutReservedExamples } from '../scripts/check-public-content.mjs';
 
 // Everything here is invented. "~" is removed at run time, so that this file does not
 // itself contain the formats the check looks for.
 const x = (text) => text.replaceAll('~', '');
+const HIDDEN = x('users.nore~ply.github~.com');
 const run = 'Ab3dEf6hIj9kLm2nOp5q';
 const rulesFor = (text, terms) => findPrivateDetails(text, terms).map(({ rule }) => rule);
 const names = (problems) => problems.join('\n');
@@ -21,7 +22,7 @@ const PRIVATE = {
   'private workspace or console link': ['https://app.notion~.com/p/abc'],
   'staging or preview host': ['https://members-stag~ing.bigsoxstudios.com', 'x.work~ers.dev'],
   credential: [`api_key: ${run}`, `"token": "${run}"`, `Bearer ${run}`, `ghp~_${run}`, 'password is hunter22', `eyJ${run}.${run}.x`,
-    'Bearer abcdefghijklmnop', 'token: abcdefghijklmnop', 'secret=abcdefghijklmnop', 'password="sunshine"', 'password=sunshine', 'token: AbCdEfGhIjKl', 'Authorization: Basic abcdefghijklmnop=='],
+    'Bearer~ abcdefghijklmnop', 'token~: abcdefghijklmnop', 'secret~=abcdefghijklmnop', 'password~="sunshine"', 'password~=sunshine', 'token~: AbCdEfGhIjKl', 'Authorization: Basic~ abcdefghijklmnop=='],
   'internal task, ticket or PR reference': ['Finished Task~ #28', 'See PR~ #12'],
   'internal identifier': ['f'.repeat(40)],
   'phone number': ['Call 512-555-0100', 'Call 5125550100', 'Call (512) 555-0100', 'Call +1512~5550100', 'Call +44 20 79~46 0958', 'Call 512.555.0100'],
@@ -59,15 +60,65 @@ test('private terms match when split or disguised, and short ones only as words'
 test('only code files may hold reserved examples, hashes and task numbers', () => {
   const samples = 'someone@example.com 192.0.2.10 2001:db8::1 512-555-0100';
   const codeOnly = x(`${'f'.repeat(40)} 127.0.~0.1 Task~ #28`);
-  for (const path of ['tests/a.test.mjs', 'scripts/a.mjs', 'src/lib/a.ts', 'owner-canary/tests/a.json']) {
+  for (const path of ['tests/a.test.mjs', 'scripts/a.mjs', 'src/lib/a.ts', 'src/pages/a.astro', 'owner-canary/tests/baseline-approved.json', '.github/workflows/a.yml', 'package-lock.json', 'mail-desk/wrangler.toml']) {
     assert.deepEqual(checkText(path, `${samples} ${codeOnly}`), [], path);
     for (const real of ['someone~@~real-looking.org', '10~.0~.0.5', '512-867-53~09', `ghp~_${run}`, `token = '${run}'`, 'a.work~ers.dev'].map(x)) assert.ok(checkText(path, real).length, `${path}: ${real}`);
   }
-  for (const path of ['docs/a.md', 'src/content/a.md', 'src/data/a.json', 'public/a.svg', 'README.md', 'tests/README.md', 'notes.txt', 'new-folder/a.mjs']) {
+  for (const path of ['docs/a.md', 'src/content/a.md', 'src/data/a.json', 'public/a.svg', 'README.md', 'tests/README.md', 'notes.txt', 'new-folder/a.mjs', 'data.csv', '.github/a.yml', 'src/data/a.csv', '.env']) {
     const found = names(checkText(path, `${samples} ${codeOnly}`).map(({ rule }) => rule));
     for (const rule of ['email address', 'IP address', 'phone number', 'internal identifier', 'internal task, ticket or PR reference']) assert.ok(found.includes(rule), `${path}: ${rule}`);
   }
   assert.match(withoutReservedExamples(x('someone~@~example.com.evil.org')), /evil/);
+});
+
+test('exceptions follow the file format, not only the folder', () => {
+  for (const [kind, paths] of Object.entries({
+    source: ['tests/a.test.mjs', 'mail-desk/src/a.mjs', 'mail-desk/migrations/a.sql', 'astro.config.mjs', 'src/content.config.ts', 'public/admin/index.html'],
+    config: ['package.json', 'mail-desk/wrangler.test.toml', '.github/workflows/validate.yml', 'owner-canary/tests/baseline.json'],
+    sample: ['tests/a.csv', 'tests/a.yml', 'scripts/a.yaml', 'mail-desk/test/a.eml', 'owner-canary/tests/a.json', 'portal/a.unknown', 'public/admin/config.yml'],
+    content: ['tests/README.md', 'tests/a.txt', 'tests/a.svg', 'src/data/a.json', 'src/content/a.md', 'docs/a.csv', 'a.yml', '.env'],
+  })) for (const path of paths) assert.equal(kindOf(path), kind, path);
+  // A sample file may use reserved addresses, and nothing else that code may hold.
+  for (const path of ['tests/a.csv', 'tests/a.yml', 'mail-desk/test/a.json']) {
+    assert.deepEqual(checkText(path, 'someone@example.com,192.0.2.10'), [], path);
+    for (const text of ['f'.repeat(40), 'Task~ #28', '123 Example Street'].map(x)) assert.ok(checkText(path, text).length, `${path}: ${text}`);
+  }
+  for (const path of ['src/pages/a.astro', 'public/admin/index.html']) assert.ok(checkText(path, "<p title='123 Example Street'>x</p>").length, path);
+});
+
+const isCredential = (path, text) => checkText(path, x(text)).some(({ rule }) => rule === 'credential');
+test('a credential made only of letters is reported in data files and in code', () => {
+  for (const path of ['tests/a.csv', 'tests/a.yml', 'mail-desk/a.yaml', 'tests/a.json', 'docs/a.yml', 'src/data/a.json', '.github/workflows/a.yml', 'mail-desk/wrangler.toml', '.env', 'acceptance/a.sh', 'tests/a.unknown']) {
+    for (const text of ['password~="sunshine"', 'password~: sunshine', 'api_token~: abcdefghijkl', '"client_secret"~: "abcdefghijkl"', "pass~word: 'correct horse battery'", 'token~,abcdefghijklmnopq', 'Bearer~ abcdefghijklmnop']) assert.ok(isCredential(path, text), `${path}: ${text}`);
+  }
+  assert.ok(isCredential('tests/a.xml', '<password~>sunshine</password>'));
+  for (const path of ['scripts/a.mjs', 'src/lib/a.ts', 'src/pages/a.astro', 'tests/a.test.mjs', 'mail-desk/src/a.mjs']) {
+    for (const text of ['const password~ = "sunshine";', "const API_TOKEN~ = 'abcdefghijkl';", '{ "apiKey"~: "abcdefghijkl" }', "const authToken~: string = 'abcdefghijkl'", "env['CLIENT_SECRET']~ = 'abcdefghijkl'", 'secret~ ??= `abcdefghijkl`', "if (password~ === 'sunshine')",
+      "headers = { authorization: 'Bearer~ abcdefgh' }", "set('Authorization', 'Basic~ abcdefgh')", 'curl -H "Authorization: Bearer~ abcdefgh"', '// the password~ is hunter22', '// token~: abcdefghijklmnop',
+      // A stand-in word must be separate, so it cannot sit inside a longer value.
+      "token~ = 'syntheticabcdefgh'", "token~ = 'abcdsynthetic-efgh'", "password~ = 'contested'"]) assert.ok(isCredential(path, text), `${path}: ${text}`);
+  }
+});
+
+test('ordinary code and data are not credentials', () => {
+  for (const text of ["typeof token === 'string' && token.length > 20", 'const token = await sign(body);', 'token: env.API_TOKEN,', 'headers = { authorization: `Bearer ${token}` }', "password: 'password'", '<input type="password" name="password" autocomplete="current-password">',
+    'const secret = crypto.randomUUID();', "message: 'Enter your password to continue'", '// The token is checked before the body is read.', '// Our secret is preparation.', "title: 'Basic information'", "import tokens from './tokens.mjs';", "throw new Error('Bearer token missing')"]) {
+    for (const path of ['scripts/a.mjs', 'src/pages/a.astro', 'tests/a.test.mjs']) assert.ok(!isCredential(path, text), `${path}: ${text}`);
+  }
+  for (const text of ['token: ${{ secrets.GITHUB_TOKEN }}', 'password: $DB_PASSWORD', 'secret: true', '"js-tokens": "^4.0.0"', 'name,email,token', 'password: required']) assert.ok(!isCredential('.github/workflows/a.yml', text), text);
+  // Only a test may hold a stand-in, and known formats are reported even there.
+  for (const text of ["token: 'synthetic-token'", "RESEND_API_KEY: 'offline-placeholder-only'", "'Bearer fixture-value-only'"]) assert.ok(!isCredential('tests/a.test.mjs', text), text);
+  assert.ok(isCredential('scripts/a.mjs', "token~: 'synthetic-token'"));
+  assert.ok(isCredential('tests/a.test.mjs', `key = 'ghp~_synthetic-${run}'`));
+});
+
+test('a private term is never excepted', () => {
+  const terms = parseTerms('Example Codename\nZed');
+  const term = (path, text) => checkText(path, text, terms).some(({ rule }) => rule === 'private term');
+  for (const text of ['examplecodename@example.com', `1+example-codename@${HIDDEN}`, 'zed@example.test', '<a title="example codename">x</a>', '<!-- Zed -->', '<b data-x="zed"/>', 'example <b>code</b>name']) {
+    for (const path of ['tests/a.test.mjs', 'tests/a.csv', 'package.json', 'docs/a.md', 'public/a.svg']) assert.ok(term(path, text), `${path}: ${text}`);
+  }
+  for (const attribute of ['d', 'points', 'transform', 'viewBox', 'values', 'keyTimes']) assert.ok(term('public/a.svg', `<svg><path ${attribute}="example codename"/></svg>`), attribute);
 });
 
 test('file names are held to the full rules everywhere', () => {
@@ -84,18 +135,37 @@ test('assets are checked as text or as binary', () => {
   const svg = (text) => names(checkFile('public/a.svg', Buffer.from(text)));
   assert.match(svg('<svg><text>someone@example.com</text></svg>'), /line 1: email address/);
   assert.match(svg('<svg><!-- 123 Example Street --></svg>'), /street address/);
-  assert.equal(svg('<svg viewBox="0 0 10 10"><path d="M0 512 555 0100 L 5125550100 1"/></svg>'), '', 'coordinates are not phone numbers');
+  for (const drawing of ['viewBox="0 0 512 512"', 'd="M0 512 555 4~100 l512-867-~5309 2z"', "d='M.5.5\n10.1.2a1 1 0 01-1 1Z'", 'points="512,867 530,5309"', 'transform="translate(512 867) rotate(-45 5309 1)"', 'values="0;512 867 5~309;1"']) {
+    assert.equal(svg(x(`<svg><path ${drawing}/></svg>`)), '', drawing);
+  }
+  for (const [value, expected] of [['someone@example.com', /email address/], ['512-867-~5309', /phone number/], ['5128675~309', /phone number/], ['123 Example Street', /street address/], ['10~.0~.0.5', /IP address/], ['password~=sunshine', /credential/], ['M0 0 someone@example.com', /email address/]]) {
+    for (const attribute of ['d', 'points', 'transform', 'viewBox', 'keyTimes']) {
+      assert.match(svg(x(`<svg><path ${attribute}="${value}"/></svg>`)), expected, `${attribute}: ${value}`);
+      assert.match(svg(x(`<svg><path ${attribute}='${value}'/></svg>`)), expected, `${attribute}: ${value}`);
+    }
+  }
+  assert.match(svg(x(`<svg><path d="${'M1.5 1.5'.repeat(20000)} 512-867-~5309"/></svg>`)), /phone number/, 'a long invalid path is checked quickly');
+  assert.match(svg('<svg><path d="M0 0\n1 1"/>\n<text>someone@example.com</text></svg>'), /line 3: email address/, 'line numbers stay right');
   assert.match(svg('<svg title="5125550100"/>'), /phone number/);
   assert.deepEqual(checkBinary(Buffer.from([1, 0, 3])), []);
   assert.match(names(checkBinary(Buffer.from('\0\xff\xe1Exif\0\0', 'latin1'))), /metadata/);
   assert.match(names(checkFile('public/a.bin', Buffer.from('\0by someone@example.com\0'))), /email address inside the asset/);
   assert.match(names(checkBinary(Buffer.from('\0by example codename\0'), parseTerms('example codename'))), /private term/);
+  const asset = (text, terms) => names(checkFile('public/a.png', Buffer.from(`\0\xff\0${text}\0\xfe`, 'latin1'), terms));
+  for (const [text, expected] of [['call 512-555-0100', /phone number/], ['at 123 Example Street', /street address/], ['on 192.168~.1.20', /private IP address/], ['password~=sunshine', /credential/], ['Bearer~ abcdefghijklmnop', /credential/], ['box.sample.ts~.net', /private hostname/]]) {
+    assert.match(asset(x(text)), expected, text);
+    assert.match(asset([...x(text)].join('\0')), expected, `wide: ${text}`);
+  }
+  const short = parseTerms('Zed\nQi');
+  for (const text of ['Zed', 'zed', 'by Zed!', 'made by Qi']) assert.match(asset(text, short), /private term inside the asset/, text);
+  assert.equal(asset('Zedland and Qixx', short), '');
+  assert.equal(asset(x('Adobe ImageReady 5.6.0~.1, sRGB IEC61966-2.1, 2026:10:23 10:30:45'), short), '', 'ordinary image notes');
   assert.match(names(checkFile('src/data/a.json', Buffer.from('{"a": oops}'))), /not valid JSON/);
 });
 
 // The command itself, in throwaway repositories. Each private sample carries a word
 // from ECHO, so any repeated name, value or path is caught.
-const ECHO = /codename|someone|192\.0\.2|terms\.txt|content-check-|zebra|\.md\b|\.svg\b|\.jpg\b/i;
+const ECHO = /codename|someone|192\.0\.2|terms\.txt|content-check-|zebra|sunshine|abcdef|512-|\.md\b|\.svg\b|\.jpg\b/i;
 const folder = mkdtempSync(join(tmpdir(), 'content-check-'));
 after(() => rmSync(folder, { recursive: true, force: true }));
 const terms = join(folder, 'terms.txt');
@@ -155,15 +225,24 @@ test('content findings give a position, never a name', () => {
 const outgoing = {
   'email in a documentation file name': [({ commit }) => commit(x('docs/someone~@~example.com.md'), 'clean\n'), /commit 1 of 1, file 1 of 1, email address in the file name/],
   'email in documentation text': [({ commit }) => commit('docs/x.md', 'Hi\nask someone@example.com\n'), /file 1 of 1, line 2: email address/],
-  'email in a commit message': [({ commit }) => commit('docs/x.md', 'clean\n', 'Ask someone@example.com'), /email address in the commit message/],
-  'address in a commit message': [({ commit }) => commit('docs/x.md', 'clean\n', 'Moved to 123 zebra street'), /street address in the commit message/],
+  'email in a commit message': [({ commit }) => commit('docs/x.md', 'clean\n', 'Ask someone@example.com'), /email address in the commit message, author or co-author/],
+  'address in a commit message': [({ commit }) => commit('docs/x.md', 'clean\n', 'Moved to 123 zebra street'), /street address in the commit message, author or co-author/],
   'email in an SVG': [({ commit }) => commit('public/x.svg', '<svg><text>someone@example.com</text></svg>'), /line 1: email address/],
   'email inside a binary asset': [({ commit }) => commit('public/x.jpg', Buffer.from('\0 by someone@example.com \0', 'latin1')), /email address inside the asset/],
   'photo metadata': [({ commit }) => commit('public/x.jpg', Buffer.from('\0\xff\xe1Exif\0\0', 'latin1')), /metadata/],
   'unknown file type': [({ commit }) => commit('zebra/x.zebra', 'someone@example.com\n'), /line 1: email address/],
   'private author email': [({ commit }) => commit('docs/x.md', 'clean\n', 'Edit', '--author=Studio <someone@example.com>'), /not a public address/],
-  'private author name': [({ commit }) => commit('docs/x.md', 'clean\n', 'Edit', '--author=Example Codename <noreply@github.com>'), /private term in the commit message or author name/],
-  'private co-author': [({ commit }) => commit('docs/x.md', 'clean\n', 'Edit\n\nCo-authored-by: A <someone@example.com>'), /email address in the commit message/],
+  'private author name': [({ commit }) => commit('docs/x.md', 'clean\n', 'Edit', '--author=Example Codename <noreply@github.com>'), /private term in the commit message, author or co-author/],
+  'term in an allowed author email': [({ commit }) => commit('docs/x.md', 'clean\n', 'Edit', `--author=Studio <examplecodename@${HIDDEN}>`), /private term in the commit message, author or co-author/],
+  'term in an allowed committer email': [({ commit, git }) => { commit('docs/x.md', 'clean\n'); git('-c', `user.email=12+example-codename@${HIDDEN}`, 'commit', '-q', '--amend', '--no-edit'); }, /private term in the commit message, author or co-author/],
+  'term in an allowed co-author email': [({ commit }) => commit('docs/x.md', 'clean\n', `Edit\n\nCo-authored-by: Studio <examplecodename@${HIDDEN}>`), /private term in the commit message, author or co-author/],
+  'password in a CSV file': [({ commit }) => commit('tests/zebra.csv', x('user,password~="sunshine"\n')), /line 1: credential/],
+  'password in a YAML file': [({ commit }) => commit('tests/zebra.yml', x('a: 1\npassword~: sunshine\n')), /line 2: credential/],
+  'password in code': [({ commit }) => commit('scripts/zebra.mjs', x('const password~ = "sunshine";\n')), /line 1: credential/],
+  'bearer value in code': [({ commit }) => commit('src/lib/zebra.ts', x("const a = 'Bearer~ abcdefghijkl';\n")), /line 1: credential/],
+  'email in an SVG drawing attribute': [({ commit }) => commit('public/x.svg', '<svg><path d="someone@example.com"/></svg>'), /line 1: email address/],
+  'phone number inside a binary asset': [({ commit }) => commit('public/x.jpg', Buffer.from('\0\xff call 512-555-0100 \0', 'latin1')), /phone number inside the asset/],
+  'private co-author': [({ commit }) => commit('docs/x.md', 'clean\n', 'Edit\n\nCo-authored-by: A <someone@example.com>'), /email address in the commit message, author or co-author/],
   'private branch name': [({ commit, git }) => { git('checkout', '-q', '-b', 'fix/example-codename'); commit('docs/x.md', 'clean\n'); }, /branch name: private term/],
   'text removed by a later commit': [({ commit }) => { commit('docs/x.md', 'example codename\n'); commit('docs/x.md', 'clean\n'); }, /commit 1 of 2, file 1 of 1, line 1: private term/],
   'renamed file': [({ git, commit }) => { git('mv', 'src/content/a.md', 'src/content/example-codename.md'); commit('docs/x.md', 'clean\n'); }, /private term in the file name/],

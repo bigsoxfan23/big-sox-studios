@@ -44,7 +44,7 @@ const looksSecret = (value) => value.length >= 16 || (value.length >= 6 && /\d/.
 const CLEAR_STREET = 'street|str|st|avenue|ave|road|rd|boulevard|blvd|parkway|pkwy|ln';
 const VAGUE_STREET = 'lane|drive|dr|court|ct|circle|cir|trail|trl|terrace|ter|place|pl|way|cove|cv|loop|highway|hwy|square|sq|alley|aly';
 const CONNECTING = /^(?:a|an|and|are|as|at|be|but|by|down|for|from|had|has|have|in|into|is|it|its|made|more|my|of|off|on|onto|or|our|out|over|people|per|that|the|their|then|these|they|this|to|up|was|we|went|were|will|with|you|your|days?|weeks?|months?|years?|hours?|minutes?|times?|percent|new|other)$/i;
-const STREET = new RegExp(`(?<![\\w.#/-])(\\d{1,6})[a-z]?(?:-\\d+)?\\s+((?:[\\p{L}\\d'’.-]+\\s+){1,5}?)(${CLEAR_STREET}|${VAGUE_STREET})(?![\\p{L}\\d'’-])`, 'giu');
+const STREET = new RegExp(`(?<![\\w.#/-])(\\d{1,6})[a-z]?(?:-\\d+)?\\s+((?:[\\p{L}\\d'’.-]+\\s+){1,5}?)(${CLEAR_STREET}|${VAGUE_STREET})(?!['’]?[\\p{L}\\d-])`, 'giu');
 function isStreet([, number, middle, type]) {
   const words = middle.trim().split(/\s+/);
   if (words.some((word) => CONNECTING.test(word))) return false;
@@ -115,8 +115,13 @@ export const parseTerms = (text) => [...new Set(text.split(/\r?\n/).map((line) =
 
 // Long terms also match when split by spaces, punctuation or line breaks. Short
 // ones must appear as whole words, or "Al" would match "also".
-function findTerms(text, terms) {
-  const lines = text.split('\n').map((line) => reveal(line).at(-1));
+const findTerms = (text, terms) => {
+  if (!terms.length) return [];
+  const views = text.split('\n').map(reveal);
+  // The first view keeps the text inside tags; the last one joins text split by tags.
+  return ordered(new Map([0, -1].flatMap((view) => termsIn(views.map((line) => line.at(view)), terms)).map((finding) => [finding.line, finding])).values());
+};
+function termsIn(lines, terms) {
   const compactLines = lines.map(letters);
   const compact = compactLines.join('');
   const found = new Set();
@@ -135,6 +140,7 @@ function findTerms(text, terms) {
   return [...found].map((line) => ({ line, rule: 'private term' }));
 }
 
+const ordered = (findings) => [...findings].sort((a, b) => a.line - b.line || a.rule.localeCompare(b.rule));
 export function findPrivateDetails(text, terms = [], rules = RULES) {
   const findings = new Map();
   const add = ({ line, rule }) => findings.set(`${line} ${rule}`, { line, rule });
@@ -145,47 +151,117 @@ export function findPrivateDetails(text, terms = [], rules = RULES) {
       }
     }
   });
-  if (terms.length) findTerms(text, terms).forEach(add);
-  return [...findings.values()].sort((a, b) => a.line - b.line || a.rule.localeCompare(b.rule));
+  findTerms(text, terms).forEach(add);
+  return ordered(findings.values());
 }
 
-// Source code needs things that content never does. Only code files get these
-// exceptions: names and addresses reserved for documentation, this machine's own
-// address (127.0.0.x), 555-01xx phone numbers, no-reply addresses, hexadecimal IDs,
-// and the task and PR numbers in code history. Street addresses are left out because
-// code reads like them too often. Paths are always held to the full rules.
-const isCode = (path) => /^(?:tests|scripts|acceptance|mail-desk|members-portal-(?:staging|production)|membership|membership-notify|owner-canary|owner-launchpad|portal)\/|^src\/(?:components|layouts|lib|pages|styles)\/|^src\/content\.config\.ts$|^\.github\/workflows\/|^public\/admin\/|^[^/]+\.(?:json|mjs|js|toml)$/.test(path)
-  && !/\.(?:md|mdx|txt|svg)$/i.test(path);
+// Source code needs things that content never does, so some files get exceptions. They
+// depend on the format, not only the folder, and a private term is never excepted.
+//   source  program files in the code folders: reserved examples, hexadecimal IDs, task
+//           and PR numbers, and (except in page templates) text like a street address
+//   config  the named build files that must hold IDs: the same, but data credential rules
+//   sample  other files in the code folders (CSV, YAML, JSON, email): reserved examples only
+//   content everything else: no exceptions
+const CODE_FOLDER = /^(?:tests|scripts|acceptance|mail-desk|members-portal-(?:staging|production)|membership|membership-notify|owner-canary|owner-launchpad|portal)\/|^src\/(?:components|layouts|lib|pages|styles)\/|^public\/admin\//;
+const CONFIG = /^(?:.*\/)?wrangler[\w.-]*\.toml$|^(?:.*\/)?(?:package|package-lock|tsconfig)\.json$|^\.github\/workflows\/[^/]+\.yml$|^owner-canary\/tests\/baseline(?:-approved)?\.json$/;
+const SOURCE = /\.(?:mjs|js|ts|astro|css|sql|html)$/i;
+const DATA = /\.(?:csv|tsv|ya?ml|json|toml|ini|conf|cfg|properties|xml|sh)$|(?:^|\/)\.(?:env|dev\.vars)[^/]*$/i;
+export function kindOf(path) {
+  if (CONFIG.test(path)) return 'config';
+  if (SOURCE.test(path) && (CODE_FOLDER.test(path) || /^(?:src\/)?[^/]+$/.test(path))) return 'source';
+  return CODE_FOLDER.test(path) && !/\.(?:md|mdx|txt|svg)$/i.test(path) ? 'sample' : 'content';
+}
+
+// Names and addresses reserved for documentation, this machine's own address
+// (127.0.0.x), 555-01xx phone numbers and no-reply addresses.
 export const withoutReservedExamples = (text) => text
   .replace(/\bnoreply@(?:github|anthropic)\.com\b(?!\.[a-z])/gi, 'EXAMPLE')
   .replace(/[\w.%+-]+@(?:[\w-]+\.)*(?:example(?:\.(?:com|net|org|test|invalid))?|test|invalid)\b(?!\.[a-z])/gi, 'EXAMPLE')
   .replace(/\b(?:127\.0\.0|192\.0\.2|198\.51\.100|203\.0\.113)\.\d{1,3}\b/g, 'EXAMPLE')
   .replace(/\b2001:db8:[0-9a-f:]*/gi, 'EXAMPLE')
   .replace(/(?:\+?1[ .-]?)?\(?\b[2-9]\d{2}\)?[ .-]?555[ .-]?01\d{2}\b/g, 'EXAMPLE');
-// In code, "token = value" is usually an assignment. Known credential formats and
-// quoted values that look random are still reported.
-const CODE_RULES = [
-  ...RULES.filter(([rule]) => !['credential', 'internal identifier', 'internal task, ticket or PR reference', 'street address'].includes(rule)),
-  ...CREDENTIAL_FORMATS,
-  ['credential', /\b(?:bearer|basic)\s+([A-Za-z0-9._~+/=-]{16,})/gi, ([, value]) => /\d/.test(value)],
-  ['credential', /(?:password|passwd|secret|api_?key|token)["']?\s*[:=]\s*["']([^\s"']{12,})["']/gi, ([, value]) => /\d/.test(value) && looksSecret(value)],
+
+const KEY = '(?:password|passcode|passwd|passphrase|pwd|secret|(?:api|access|private)[_-]?key|token)';
+// "typeof token === 'string'" names a type, "password: 'password'" names a field, and
+// "${...}" refers to a value kept elsewhere.
+const isLiteral = (value) => !new RegExp(`^(?:string|number|boolean|object|undefined|function|required|optional|${KEY})$`, 'i').test(value) && !/^\$|\$\{/.test(value);
+// A test may hold a stand-in only if a separate word in it says so ("synthetic-token").
+const STAND_IN = /(?:^|[-_.])(?:synthetic|placeholder|fixture|fake|forged|invented|example|dummy|offline|invalid|test)(?=$|[-_.\d])/i;
+// Exact stand-ins that existing code compares with or tests with. Only these whole values.
+const KNOWN_SOURCE = new Set(['offline-placeholder']);
+const KNOWN_TEST = new Set(['another-password', 'different', 'fresh-token', 'ignored', 'must-not-escape', 'PRIVATE_TOKEN', 'real-looking-key', 'service']);
+const isTest = (path) => /(?:^|\/)tests?\/|\.test\.mjs$/.test(path);
+
+// In data files every assigned value is literal, with or without quotes.
+const DATA_CREDENTIALS = [
+  ['credential', new RegExp(`${KEY}["']?\\s*[:=>]\\s*(?:"([^"]{6,})"|'([^']{6,})'|([^\\s"',;#<]{6,}))`, 'gi'), ([, a, b, c]) => isLiteral(a ?? b ?? c)],
+  ['credential', new RegExp(`${KEY}["']?\\s*[,;|\\t]\\s*["']?([^\\s"',;|]+)`, 'gi'), ([, value]) => looksSecret(value)],
 ];
+// In source, an unquoted value is a variable, so only quoted ones count, plus comments.
+const sourceCredentials = (counts) => [
+  ...CREDENTIAL_FORMATS,
+  ['credential', new RegExp(`${KEY}["']?\\]?\\s*(?::\\s*string\\s*)?(?:[!=]==?|\\?\\?=?|\\|\\|=?|[:=])\\s*(["'\`])((?:(?!\\1)[^\\s]){6,})\\1`, 'gi'), ([, , value]) => counts(value)],
+  ['credential', /(["'`])bearer\s+([\w.~+/=-]{6,})\1/gi, ([, , value]) => counts(value)],
+  ['credential', /authorization["']?\]?\s*[:=,]\s*["'`]?(?:bearer|basic)\s+([\w.~+/=-]{6,})/gi, ([, value]) => counts(value)],
+  ['credential', /\b(?:bearer|basic)\s+([\w.~+/=-]{16,})/gi, ([, value]) => counts(value)],
+  ['credential', /^\s*(?:\/\/|\/?\*|<!--|--|#).*\b(?:password|passcode|passwd|passphrase|secret|api[ _-]?key|token)\b["']?\s*(?:[:=]|\bis\b)\s*["']?([^\s"',;]+)/gi, ([, value]) => looksSecret(value) && counts(value)],
+];
+const CODE_ONLY = new Set(['internal identifier', 'internal task, ticket or PR reference', 'street address']);
+const forCode = RULES.filter(([rule]) => !CODE_ONLY.has(rule));
+const forSource = forCode.filter(([rule]) => rule !== 'credential');
 export function checkText(path, text, terms = []) {
-  if (isCode(path)) return findPrivateDetails(withoutReservedExamples(text), terms, CODE_RULES);
-  // Drawing coordinates in an SVG look like phone numbers, so leave only those out.
-  const readable = /\.svg$/i.test(path) ? text.replace(/\s(?:d|points|transform|viewBox|values|keyTimes|keySplines)="[^"]*"/g, ' ') : text;
-  return findPrivateDetails(readable, terms);
+  const kind = kindOf(path);
+  let rules = RULES;
+  if (kind === 'config') rules = forCode;
+  if (kind === 'source') rules = [...forSource, ...sourceCredentials((value) => isLiteral(value) && !KNOWN_SOURCE.has(value) && !(isTest(path) && (KNOWN_TEST.has(value) || STAND_IN.test(value))))];
+  else if (kind === 'sample' || DATA.test(path)) rules = [...rules, ...DATA_CREDENTIALS];
+  // Page templates hold visible copy, so street addresses count there.
+  if (kind === 'source' && /\.(?:astro|html)$/i.test(path)) rules = [...rules, ...RULES.filter(([rule]) => rule === 'street address')];
+  let readable = kind === 'content' ? text : withoutReservedExamples(text);
+  if (/\.svg$/i.test(path)) readable = withoutCoordinates(readable);
+  return ordered([...findPrivateDetails(readable, [], rules), ...findTerms(text, terms)]);
 }
+
+// Drawing coordinates look like phone numbers. Leave an attribute out only if all of it
+// is valid drawing data; anything else in it is read like other text.
+// Each number becomes "#", then the order and count must fit the attribute.
+const NUMBER = /[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d{1,2}(?!\d))?/gi;
+const LIST = /^\s*#(?:[\s,;]+#)*;?\s*$/;
+const DRAWING = {
+  d: /^m(?:##)+(?:[mlt](?:##)+|[hv]#+|c(?:#{6})+|[sq](?:#{4})+|a#+|z)*$/i,
+  points: /^(?:##)+$/,
+  viewBox: /^#{4}$/,
+  transform: /^(?:(?:matrix|translate|scale|rotate|skewX|skewY)\(#{1,6}\))+$/i,
+  values: LIST, keyTimes: LIST, keySplines: LIST,
+};
+const isDrawing = (name, value) => !value.includes('#')
+  && DRAWING[name].test(value.replace(NUMBER, (number) => (/\d{7}/.test(number.split('.')[0]) ? '!' : '#')).replace(DRAWING[name] === LIST ? '' : /[\s,]+/g, ''));
+const withoutCoordinates = (text) => text.replace(/(\s)(d|points|transform|viewBox|values|keyTimes|keySplines)=("[^"]*"|'[^']*')/g,
+  (all, space, name, quoted) => (isDrawing(name, quoted.slice(1, -1)) ? space + quoted.replace(/[^\n]+/g, ' ') : all));
 
 // Separators in a path can split a term, so check it as written and as words.
 export const checkPath = (path, terms = []) =>
   [...new Set([path, path.replace(/[-_/]+/g, ' ')].flatMap((view) => findPrivateDetails(view, terms)).map(({ rule }) => `${rule} in the file name`))];
 
 const isBinary = (bytes) => bytes.includes(0) || !Buffer.from(bytes.toString('utf8')).equals(bytes);
+// Readable text inside an image: descriptions, captions and other notes. Compressed
+// picture data also contains stray short runs, so patterns and terms of one or two
+// letters need eight characters in a row. Longer terms need only three.
+const PRIVATE_IP = ['private IP address', /(?<![\d.])(?:\d{1,3}\.){3}\d{1,3}(?![\d.]*\d)/g, ([ip]) => isIP(ip) === 4 && isPrivateIPv4(ip)];
+const ASSET_RULES = [...RULES.filter(([rule]) => ['credential', 'email address', 'phone number', 'street address', 'private hostname', 'private workspace or console link'].includes(rule)), PRIVATE_IP];
+const runsOf = (text, length) => (text.match(new RegExp(`[^\\p{C}\\ufffd]{${length},}`, 'gu')) ?? []).join('\n');
 export function checkBinary(bytes, terms = []) {
-  const runs = (bytes.toString('latin1').match(/[\x20-\x7e]{8,}/g) ?? []).join('\n');
-  const problems = findPrivateDetails(runs, terms, [...CREDENTIAL_FORMATS, EMAIL]).map(({ rule }) => `${rule} inside the asset`);
-  if (/Exif\0\0|http:\/\/ns\.adobe\.com\/xap|eXIf|EXIF/.test(bytes.toString('latin1'))) problems.push('asset carries metadata, which can include a location; remove it');
+  const latin = bytes.toString('latin1');
+  // Some tools store notes with a zero byte beside every letter.
+  const wide = (latin.match(/(?:[\x20-\x7e]\0){3,}[\x20-\x7e]?/g) ?? []).map((text) => text.replaceAll('\0', '')).join('\0');
+  const short = terms.filter(({ compact }) => compact.length < 3);
+  const long = terms.filter(({ compact }) => compact.length >= 3);
+  const found = [bytes.toString('utf8'), wide].flatMap((text) => [
+    ...findPrivateDetails(runsOf(text, 8), short, ASSET_RULES),
+    ...findTerms(runsOf(text, 3), long),
+  ]);
+  const problems = found.map(({ rule }) => `${rule} inside the asset`);
+  if (/Exif\0\0|http:\/\/ns\.adobe\.com\/xap|eXIf|EXIF/.test(latin)) problems.push('asset carries metadata, which can include a location; remove it');
   return [...new Set(problems)];
 }
 
@@ -227,10 +303,14 @@ function scanOutgoing(root, base, prText, terms) {
   let assets = 0;
   commits.forEach((commit, index) => {
     const where = `commit ${index + 1} of ${commits.length}`;
-    const [emails, ...message] = git('show', '-s', '--format=%ae %ce%n%an%n%cn%n%B', commit).toString().split('\n');
-    if (emails.split(' ').some((email) => !COMMIT_EMAILS.test(email) && !PUBLIC_EMAILS.has(email))) problems.push(`${where}: author or committer email is not a public address`);
+    const [author, committer, ...message] = git('show', '-s', '--format=%ae%n%ce%n%an%n%cn%n%B', commit).toString().split('\n');
+    const emails = [author, committer];
+    if (emails.some((email) => !COMMIT_EMAILS.test(email) && !PUBLIC_EMAILS.has(email))) problems.push(`${where}: author or committer email is not a public address`);
     const credited = message.map((line) => line.replace(/^(Co-authored-by: .*)<([^<>\s]+)>\s*$/i, (all, name, email) => (COMMIT_EMAILS.test(email) ? name : all)));
-    for (const rule of new Set(findPrivateDetails(credited.join('\n'), terms).map((finding) => finding.rule))) problems.push(`${where}: ${rule} in the commit message or author name`);
+    // An allowed address can still contain a private term, so terms are looked for in
+    // the complete text, before any address is left out.
+    const found = [...findPrivateDetails(credited.join('\n')), ...findTerms(message.join('\n'), terms), ...emails.flatMap((email) => findTerms(email, terms))];
+    for (const rule of new Set(found.map((finding) => finding.rule))) problems.push(`${where}: ${rule} in the commit message, author or co-author`);
     const parent = git('rev-list', '--parents', '-n', '1', commit).toString().trim().split(' ')[1];
     const files = git('diff', '--name-only', '-z', '--no-renames', '--diff-filter=d', parent, commit).toString().split('\0').filter(Boolean);
     files.forEach((path, position) => {

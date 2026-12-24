@@ -57,8 +57,9 @@ Do these in order. If a step fails or cannot be done, stop there and tell Greg.
 **Propose**
 
 6. **Screen for privacy.** Run the outgoing check below on the exact commits and pull
-   request text, and read them yourself. Fix findings before pushing: rewriting a
-   branch afterward does not make it private again.
+   request text, and read them yourself. Open every new or changed image and look at
+   it. Fix findings before pushing: rewriting a branch afterward does not make it
+   private again.
 7. **Open one draft pull request** with the approved text and any matching changes to
    project pages, About or agent profiles. Leave out evidence links.
 
@@ -93,8 +94,22 @@ pushed, use its remote name, such as `origin/my-branch`, in place of `origin/mai
 
 The check covers the branch name and every outgoing commit: message, author, file
 paths, and the complete contents of each changed file, including text assets. It
-refuses to run without the terms file and the pull request text. Code files alone
-may hold reserved example values, hexadecimal IDs, and task or PR numbers.
+refuses to run without the terms file and the pull request text.
+
+A listed private term is always reported, even inside an allowed address or an SVG
+drawing. Other rules have a few exceptions, set by file format as well as folder:
+
+- Program files may hold reserved example values, hexadecimal IDs, and task or PR
+  numbers. A quoted password, token or bearer value is reported, letters only or not.
+- The named build files, such as workflows and `wrangler.toml`, may hold the same IDs.
+- Other files beside the code, such as CSV, YAML and JSON, may hold only reserved
+  example values.
+- Tests may use stand-ins that say so in a separate word, such as `synthetic-token`.
+
+The summary counts the images and drawings to look at by eye. The check reads notes
+stored inside them, not the picture. Terms of one or two letters are found in an image
+only within longer text. A short term can match picture data by chance; exporting the
+image again clears that.
 
 Findings give a rule and a position, never a file name or the text, because CI logs
 are public. Positions follow the order of `git show --name-only`.
