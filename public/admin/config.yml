@@ -13,6 +13,11 @@ backend:
 
 publish_mode: editorial_workflow
 
+# Plain lowercase filenames; the site build rejects anything else for updates.
+slug:
+  encoding: ascii
+  clean_accents: true
+
 media_folder: public/media/uploads
 public_folder: /media/uploads
 
@@ -63,6 +68,9 @@ singletons:
               - { label: Title, name: title, widget: string }
               - { label: Kicker, name: kicker, widget: string }
               - { label: Description, name: copy, widget: text }
+      - { label: What's New Eyebrow, name: updatesEyebrow, widget: string }
+      - { label: What's New Heading, name: updatesTitle, widget: string }
+      - { label: What's New Link, name: updatesLink, widget: string }
       - { label: Newsletter Eyebrow, name: newsletterEyebrow, widget: string }
       - { label: Newsletter Heading, name: newsletterTitle, widget: text, hint: "A line break is preserved in the public heading." }
       - { label: Newsletter Description, name: newsletterCopy, widget: text }
@@ -119,8 +127,42 @@ singletons:
         fields:
           - { label: Browser Title, name: title, widget: string }
           - { label: Search Description, name: description, widget: text }
+      - label: Studio Updates
+        name: updates
+        widget: object
+        fields:
+          - { label: Browser Title, name: title, widget: string }
+          - { label: Search Description, name: description, widget: text }
 
 collections:
+  - name: updates
+    label: Studio Updates
+    label_singular: Studio Update
+    folder: src/content/updates
+    create: true
+    delete: false
+    extension: md
+    format: frontmatter
+    identifier_field: title
+    slug: "{{year}}-{{month}}-{{day}}-{{slug}}"
+    summary: "{{date}} — {{title}} — {{status}}"
+    sortable_fields: [date, title]
+    fields:
+      - { label: Headline, name: title, widget: string, pattern: ['^.{1,90}$', "Use 90 characters or fewer"] }
+      - { label: Date, name: date, widget: datetime, time_format: false, hint: "The day it happened. Future dates stop the site build." }
+      - { label: Status, name: status, widget: select, options: [Planned, "In Progress", Completed] }
+      - { label: Summary, name: summary, widget: text, hint: "One or two sentences, 320 characters at most. Shown on the homepage and in the archive." }
+      - label: Related Projects
+        name: projects
+        widget: relation
+        collection: projects
+        value_field: slug
+        display_fields: [title]
+        search_fields: [title]
+        multiple: true
+        required: false
+      - { label: More Detail, name: detail, widget: text, required: false, hint: "Optional plain text, 2,000 characters at most. Leave a blank line between paragraphs. HTML and Markdown are shown as typed." }
+
   - name: projects
     label: Projects
     label_singular: Project

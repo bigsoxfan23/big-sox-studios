@@ -4,7 +4,7 @@
  "files": {
   ".github/workflows/validate.yml": {
    "baseBlob": "09ddfb66008557956781927d2caebdec80719215",
-   "approvedBlob": "35a6bb2a4c90849077726451eccc65132688d818",
+   "approvedBlob": "8edf85e07775fbc45f718587c278d488b8ec9015",
    "changes": [
     {
      "commit": "960a92ea2625850bbc35a11824d59dfdf6506005",
@@ -35,6 +35,24 @@
      "pr": 85,
      "status": "pending merge in PR 85",
      "subject": "fix(task12): serialize welcome sends with withdrawal and patch dependencies"
+    },
+    {
+     "commit": "6d87d8401947557ff709ae759463c28200751205",
+     "pr": 90,
+     "status": "proposed in PR 90, pending independent review and owner approval",
+     "subject": "Add Studio Updates: What's New, /updates/ archive, CMS collection and content checks"
+    },
+    {
+     "commit": "b04f5a15d77876b6fbd573397ef291ae76bfaf98",
+     "pr": 90,
+     "status": "proposed in PR 90, pending independent review and owner approval",
+     "subject": "Studio Updates: strict dates and filenames, plain text only, stronger privacy checks"
+    },
+    {
+     "commit": "0271d1bbb9f970422f03e1b0993da7b073205896",
+     "pr": 90,
+     "status": "proposed in PR 90, pending independent review and owner approval",
+     "subject": "Studio Updates: screen everything a push publishes, keep logs free of content, wrap long text"
     }
    ]
   },
@@ -560,6 +578,36 @@
     }
    ]
   },
+  "public/admin/config.yml": {
+   "baseBlob": "1393eff44738316774a9d660293998b12f6097e7",
+   "approvedBlob": "6f22b40c4a6cccf9b2eb6c635938a6e22acfd36e",
+   "changes": [
+    {
+     "commit": "6d87d8401947557ff709ae759463c28200751205",
+     "pr": 90,
+     "status": "proposed in PR 90, pending independent review and owner approval",
+     "subject": "Add Studio Updates: What's New, /updates/ archive, CMS collection and content checks"
+    },
+    {
+     "commit": "b04f5a15d77876b6fbd573397ef291ae76bfaf98",
+     "pr": 90,
+     "status": "proposed in PR 90, pending independent review and owner approval",
+     "subject": "Studio Updates: strict dates and filenames, plain text only, stronger privacy checks"
+    }
+   ]
+  },
+  "src/components/SiteFooter.astro": {
+   "baseBlob": "43da94a876e5975df792cbee4f19b947a80189f7",
+   "approvedBlob": "b0bc4d89333d18d6d58e2d63c8556389e4a2535b",
+   "changes": [
+    {
+     "commit": "6d87d8401947557ff709ae759463c28200751205",
+     "pr": 90,
+     "status": "proposed in PR 90, pending independent review and owner approval",
+     "subject": "Add Studio Updates: What's New, /updates/ archive, CMS collection and content checks"
+    }
+   ]
+  },
   "src/components/SiteHeader.astro": {
    "baseBlob": "c9c0a5391eb8c702a993ac3a3fc0c7f19feb5e4b",
    "approvedBlob": "06966cf4840559e7822b4fde863842eac7c1e597",
@@ -596,6 +644,54 @@
     }
    ]
   },
+  "src/content.config.ts": {
+   "baseBlob": "44fa657ae10e54fb6f636d25d0eefd5c42f0c1df",
+   "approvedBlob": "7c8f20c3a2a442b6bcdb6a47928b3a60b3f3f8a9",
+   "changes": [
+    {
+     "commit": "6d87d8401947557ff709ae759463c28200751205",
+     "pr": 90,
+     "status": "proposed in PR 90, pending independent review and owner approval",
+     "subject": "Add Studio Updates: What's New, /updates/ archive, CMS collection and content checks"
+    },
+    {
+     "commit": "b04f5a15d77876b6fbd573397ef291ae76bfaf98",
+     "pr": 90,
+     "status": "proposed in PR 90, pending independent review and owner approval",
+     "subject": "Studio Updates: strict dates and filenames, plain text only, stronger privacy checks"
+    },
+    {
+     "commit": "0271d1bbb9f970422f03e1b0993da7b073205896",
+     "pr": 90,
+     "status": "proposed in PR 90, pending independent review and owner approval",
+     "subject": "Studio Updates: screen everything a push publishes, keep logs free of content, wrap long text"
+    }
+   ]
+  },
+  "src/data/home.json": {
+   "baseBlob": "b2260a3bbed910a9a991d1cff93fd2d6d465e957",
+   "approvedBlob": "9f8dad9143d1e17269c59d8020bce06b2a05ca7f",
+   "changes": [
+    {
+     "commit": "6d87d8401947557ff709ae759463c28200751205",
+     "pr": 90,
+     "status": "proposed in PR 90, pending independent review and owner approval",
+     "subject": "Add Studio Updates: What's New, /updates/ archive, CMS collection and content checks"
+    }
+   ]
+  },
+  "src/data/seo.json": {
+   "baseBlob": "807c2903321533c021442ee0ad3484200a3eb797",
+   "approvedBlob": "df25a1a1216b9b45be82b024be22d4b0c6a5834a",
+   "changes": [
+    {
+     "commit": "6d87d8401947557ff709ae759463c28200751205",
+     "pr": 90,
+     "status": "proposed in PR 90, pending independent review and owner approval",
+     "subject": "Add Studio Updates: What's New, /updates/ archive, CMS collection and content checks"
+    }
+   ]
+  },
   "src/layouts/BaseLayout.astro": {
    "baseBlob": "1fe9eab6afef1a64870f8ca41ca7326b702cb966",
    "approvedBlob": "995aaa182784de858fdf807bd4d4d7675ba6e76a",
@@ -605,6 +701,18 @@
      "pr": 36,
      "status": "merged to main",
      "subject": "feat(members): implement secure membership request and owner review (Task #11b)"
+    }
+   ]
+  },
+  "src/pages/index.astro": {
+   "baseBlob": "aa473607386fb9fd4502d5aee70e90b2f801e227",
+   "approvedBlob": "8ba5e16d616329ce41d8fd5e1ddcb1c853ca55fe",
+   "changes": [
+    {
+     "commit": "6d87d8401947557ff709ae759463c28200751205",
+     "pr": 90,
+     "status": "proposed in PR 90, pending independent review and owner approval",
+     "subject": "Add Studio Updates: What's New, /updates/ archive, CMS collection and content checks"
     }
    ]
   },

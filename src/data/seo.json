@@ -17,6 +17,10 @@
     "title": "Newsletter",
     "description": "Occasional notes when there is something from Big Sox Studios worth sharing."
   },
+  "updates": {
+    "title": "Studio Updates",
+    "description": "A dated record of what is new, changed, and finished at Big Sox Studios."
+  },
   "agents": {
     "title": "AI Agents",
     "description": "Meet Otto, Porter, and Trace—the purpose-built AI agents behind Big Sox Studios infrastructure and smart-home operations."
