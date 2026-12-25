@@ -27,7 +27,7 @@ const ROOMS=[
  {id:'roof',l:4,s:0,t:'Rooftop',d:'The executive garden. Every avocado tree up here started as a pit and a refusal to give up.',href:'/austin-favorites',link:'Austin Favorites'},
  {id:'yard',l:0,s:0,t:'Front lawn',d:'Parking for one, seating for two, and landscaping with strong opinions.',href:'https://bigsoxstudios.com',link:'Big Sox Studios'},
 ];
-const R={},glowDay=new T.Color('#ffffff').multiplyScalar(.33),glowNight=new T.Color('#ffd9a0').multiplyScalar(.74);
+const resets=[],R={},glowDay=new T.Color('#ffffff').multiplyScalar(.33),glowNight=new T.Color('#ffd9a0').multiplyScalar(.74);
 const world=new T.Group();scene.add(world);
 const outG=new T.Color(0,0,0),outMat=clay(outG);
 for(const r of ROOMS){R[r.id]=r;r.cx=r.s*X;r.y=r.id==='yard'?0:F(r.l);r.g=new T.Group();r.g.position.set(r.id==='yard'||r.id==='roof'?0:r.cx,r.y,0);world.add(r.g);
@@ -108,7 +108,7 @@ const big=[];// animated bits
  b.box(1.7,.42,.75,'#8a5bd1',1.6,.12,-.5,{r:.14}).box(1.7,.55,.24,'#8a5bd1',1.6,.42,-.82,{r:.11}).box(.26,.42,.75,'#7a4bc0',.72,.3,-.5,{r:.1}).box(.26,.42,.75,'#7a4bc0',2.48,.3,-.5,{r:.1});
  b.cyl(.5,.5,.06,WOOD,-1.3,.68,-.55,{n:28}).cyl(.05,.05,.68,INK,-1.3,0,-.55).sph(.13,'#ff9d3b',-1.45,.83,-.5).sph(.12,'#8fd14f',-1.2,.83,-.6).sph(.12,'#ff5b4d',-1.25,.83,-.4);
  wallSign(r,[['Employee of the month',.13],['The microwave',.24,ORANGE],['(eleventh win)',.12]],1.6,.72,-1.35,2.4,-2.36);
- let kicks=0;const drop=hideSock('break',r,[1.75,.12,-1.3],'#ff8fb5','#3459c9','The Vended One','Slot B4. Cost: three kicks and your dignity.',1);
+ let kicks=0;resets.push(()=>{kicks=0});const drop=hideSock('break',r,[1.75,.12,-1.3],'#ff8fb5','#3459c9','The Vended One','Slot B4. Cost: three kicks and your dignity.',1);
  hot(r,'Kick the vending machine',[1.95,0,-1.95,1.05,2.1,.9],()=>{kicks++;shake(vm);mess(4);beep(90,.15,'square');say(vm,kicks===1?'It hums. It has your money.':kicks===2?'It has noted your employee number.':kicks===3?'Something soft falls out.':'Out of snacks, out of socks, out of patience.','Vending machine',2.2);if(kicks===3)drop.show()});
  hot(r,'Make coffee',[-1.9,.95,-2.05,.6,.75,.6],()=>{puff(r,-1.9,1.5,-1.8);say([-1.9,1.8,-1.8,r],pick(['Brewing. Estimated completion: morale.','Decaf selected. This has been reported.','The coffee is strong. The onboarding was not.']),'Coffee machine')});
  hot(r,'Open the fridge',[.55,0,-1.95,.95,1.9,.85],()=>say([.55,2,-1.6,r],pick(['One yogurt. Labeled “EVIDENCE”.','A sandwich named “DO NOT, OTTO”.','Cold air. A note says “per my last lunch”.']),'Fridge'));
@@ -172,7 +172,7 @@ let votes=[];
  wallSign(r,[['Starting soon',.27,ORANGE],['(since October)',.13]],1.9,.62,1,2.45,-2.36);
  const bl=put(r,new Batch().sph(.27,'#ff5b8d',0,0,0,{sy:1.2}).cone(.06,.08,'#ff5b8d',0,-.38,0).tube([[0,-.36,0],[.05,-.8,0],[-.04,-1.2,0]],.008,INK).mesh(r.mat),2.3,2.2,-1.4);big.push(t=>{bl.position.y=2.2+Math.sin(t*1.3)*.06;bl.rotation.z=Math.sin(t)*.08});
  const bs=hideSock('trace',r,[-1.6,.85,-.7],'#ffffff','#ff5b8d','The Orientation One','Page 1 of the welcome packet. There is no page 2.',1);
- let o=0;hot(r,'Open a moving box',[-1.6,0,-.75,.9,.75,.8],()=>{o++;shake(bx);if(o===1)bs.show();say(bx,o===1?'Inside: a welcome packet. It is a sock.':'Now it is just a box. It is adjusting well.','Moving box')});
+ let o=0;resets.push(()=>{o=0});hot(r,'Open a moving box',[-1.6,0,-.75,.9,.75,.8],()=>{o++;shake(bx);if(o===1)bs.show();say(bx,o===1?'Inside: a welcome packet. It is a sock.':'Now it is just a box. It is adjusting well.','Moving box')});
  hot(r,'Bump the balloon',[2.3,1.8,-1.4,.6,.8,.6],()=>{shake(bl);beep(1000,.05,'square');say(bl,'“Congrats on your first day!” It has been congratulating her for months.','Balloon')});
 }
 let gold,curtain;
@@ -229,10 +229,11 @@ var socks;function hideSock(id,room,[x,y,z],a,b,name,note,gated,glowing){
   socks=socks||[];const m=sock(a,b,glowing?new T.Color(.9,.9,.9):room.glow);m.scale.setScalar(.46);m.position.set(x,y,z);m.rotation.set(0,.3,.25);room.g.add(m);
   const s={id,room,m,name,note,found:false,open:!gated};
   s.e=hot(room,'Pick up the sock',[x,y-.36,z,.6,.7,.6],()=>grab(s),{noDot:1});
-  s.sync=()=>{const v=s.open&&!s.found;m.visible=v;s.e.off=!v};s.show=()=>{s.open=true;s.sync()};s.dark=v=>{s.open=v;s.sync()};s.sync();socks.push(s);return s}
+  s.sync=()=>{const v=s.open&&!s.found;m.visible=v;s.e.off=!v};s.show=()=>{s.open=true;s.sync()};s.dark=v=>{s.open=v;s.sync()};s.sync();resets.push(()=>{s.found=false;s.open=glowing?!R.lab.on:!gated;s.sync()});socks.push(s);return s}
 function saveS(){try{localStorage.setItem('bigsox-hq-socks',JSON.stringify(socks.filter(s=>s.found).map(s=>s.id)))}catch{/* storage can be unavailable */}}
 function count(){return socks.filter(s=>s.found).length}
 let open=false,openT=0;
+function restart(){if(!R.lab.on)R.lab.hot.find(e=>e.label==='Flip the light switch').fn();for(const f of resets)f();saveS();open=false;openT=0;$('count').textContent='0/10';if($('cert').open)$('cert').close();if($('again').open)$('again').close();go('all');news('The socks have gone missing again. Nobody is surprised. Tap any room to start looking.')}
 function grab(s){s.found=true;const p=wpos(s.m);s.sync();saveS();burst(p);[660,880,1100].forEach((f,i)=>setTimeout(()=>beep(f,.12,'triangle'),i*80));const n=count();$('count').textContent=n+'/10';
   say([p.x,p.y+.4,p.z],s.note,s.name+' ('+n+' of 10)',5);
   if(n===10){open=true;setTimeout(()=>{news('All ten socks recovered. The CEO suite is now open. Please act normal.');if(at.id!=='ceo')go('ceo')},3200)}}
@@ -320,13 +321,14 @@ const order=['yard','lobby','break','server','lab','council','shop','trace','ceo
 $('back').onclick=()=>go('all');$('next').onclick=()=>step(1);$('prev').onclick=()=>step(-1);
 $('dirb').onclick=()=>$('dir').showModal();
 {const p=$('panel');for(const id of['roof','yard','trace','ceo','council','shop','server','lab','lobby','break']){const b=document.createElement('button');b.textContent=R[id].t;b.onclick=()=>{$('dir').close();go(id)};p.append(b)}const x=document.createElement('button');x.className='x';x.textContent='Close doors';x.onclick=()=>$('dir').close();p.append(x)}
-for(const d of[$('dir'),$('cert')])d.onclick=e=>{if(e.target===d)d.close()};
+for(const d of[$('dir'),$('cert'),$('again')])d.onclick=e=>{if(e.target===d)d.close()};
 addEventListener('keydown',e=>{if(document.querySelector('dialog[open]'))return;if(e.key==='Escape')go('all');if(e.key==='ArrowRight')at.id==='all'?go('lobby'):step(1);if(e.key==='ArrowLeft')at.id==='all'?go('roof'):step(-1)});
 const HINT={lobby:'Lobby: someone is hiding behind the plant.',break:'Break room: the vending machine responds to violence.',server:'Server room: look on top.',lab:'Smart home lab: try it in the dark.',council:'Council chamber: check under the table.',shop:'Workshop: that box looks finished. It isn’t.',trace:"Trace's office: she hasn't unpacked.",roof:'Rooftop: one avocado is made of cotton.',mail:'Front lawn: you’ve got mail.',tree:'Front lawn: look right, near the trees.'};
-$('socks').onclick=()=>{const l=socks.filter(s=>!s.found);const s=l.find(s=>s.room===at)||pick(l);const t=s?HINT[s.id]:'All ten are home. The CEO will see you now.';if(at.id==='all'){news(t)}else{const v=V(at.id);say([v.x,v.y+.3,1.2],t,'Sock hint')}};
+$('socks').onclick=()=>{if(count()===10){$('again').showModal();return}const l=socks.filter(s=>!s.found);const s=l.find(s=>s.room===at)||pick(l);const t=HINT[s.id];if(at.id==='all'){news(t)}else{const v=V(at.id);say([v.x,v.y+.3,1.2],t,'Sock hint')}};
 $('night').onclick=()=>{const n=document.body.classList.toggle('night');$('night').setAttribute('aria-pressed',n);$('moon').toggleAttribute('hidden',n);$('day').toggleAttribute('hidden',!n);beep(n?300:700,.2,'sine')};
 $('sound').onclick=()=>{snd=!snd;if(snd){ac=ac||new(window.AudioContext||window.webkitAudioContext)();ac.resume()}$('son').toggleAttribute('hidden',!snd);$('soff').toggleAttribute('hidden',snd);$('sound').setAttribute('aria-pressed',snd);beep(660,.12)};
 function cert(){$('cdate').textContent='Issued '+new Date().toLocaleDateString('en-US',{month:'long',day:'numeric',year:'numeric'})+' by the Department of Footwear Recovery.';$('copy').textContent='Copy my announcement';$('cert').showModal();burst(wpos(gold))}
+$('cert2').onclick=$('again1').onclick=restart;$('again2').onclick=()=>$('again').close();
 $('certx').onclick=()=>$('cert').close();
 $('copy').onclick=async()=>{try{await navigator.clipboard.writeText('I’m humbled to announce that I am now Honorary Chief Sock Finder at Big Sox Studios. I found 10 of 10 missing socks. I will not be taking questions. https://bigsoxstudios.com/officetour');$('copy').textContent='Copied'}catch{$('copy').textContent='Copying is blocked here'}};
 

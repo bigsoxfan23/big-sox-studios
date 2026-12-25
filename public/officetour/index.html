@@ -110,6 +110,10 @@ dialog::backdrop{background:#26201c99}
 #panel button{min-height:52px;border-radius:26px;background:var(--paper);font-weight:700;line-height:1.1;padding:6px 12px;box-shadow:0 3px 0 #a9a59b}
 #panel button:active{background:#ffd27a}
 #panel .x{background:var(--ink);color:var(--paper);min-height:46px}
+#again>div{background:var(--paper);border-radius:26px;padding:22px;text-align:center}
+#again h2{font-size:26px;line-height:1.05;margin:0 0 8px}#again p{margin:0 0 14px}
+#again button{height:46px;border-radius:23px;padding:0 20px;background:var(--orange);font-weight:800;margin:3px}#again button+button{background:#f3dfbd}
+#cert .t{background:none!important;text-decoration:underline;font-weight:700}
 #cert>div{background:var(--paper);border-radius:10px;padding:26px 22px;text-align:center;box-shadow:inset 0 0 0 8px var(--orange),inset 0 0 0 12px var(--paper),inset 0 0 0 14px var(--orange)}
 #cert h2{font-size:32px;line-height:1.02;margin:6px 0 10px}
 #cert p{margin:0 0 14px}
@@ -118,7 +122,8 @@ dialog::backdrop{background:#26201c99}
 #fail{position:fixed;inset:0;z-index:6;display:grid;place-content:center;padding:30px;text-align:center;background:var(--sky2)}
 </style>
 <dialog id="dir"><div id="panel"><h2>Which floor?</h2></div></dialog>
-<dialog id="cert"><div><img src="patch.png" width="78" height="90" alt="Corgi patch"><h2>Honorary Chief Sock Finder</h2><p>You found all ten missing socks. This title carries no salary, no authority and one parking space, which is also missing.</p><p id="cdate"></p><button id="copy">Copy my announcement</button><button id="certx">Return to work</button></div></dialog>
+<dialog id="cert"><div><img src="patch.png" width="78" height="90" alt="Corgi patch"><h2>Honorary Chief Sock Finder</h2><p>You found all ten missing socks. This title carries no salary, no authority and one parking space, which is also missing.</p><p id="cdate"></p><button id="copy">Copy my announcement</button><button id="certx">Return to work</button><button id="cert2" class="t">Hide the socks again</button></div></dialog>
+<dialog id="again"><div><h2>All ten socks are home</h2><p>Want another round? This hides every sock and locks the CEO suite again.</p><button id="again1">Hide the socks again</button><button id="again2">Leave them be</button></div></dialog>
 <div id="fail" hidden><h1>The building couldn't load</h1><p>This tour needs WebGL. Try a current version of Safari or Chrome.</p><p><a href="https://bigsoxstudios.com">Visit Big Sox Studios</a></p></div>
 <script type="module" src="hq.js"></script>
 <script>addEventListener("error",e=>{if(!window.HQ&&/hq|kit|cast|three/.test(e.filename||""))document.getElementById("fail").hidden=false},true)</script>
