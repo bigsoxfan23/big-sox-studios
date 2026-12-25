@@ -5,13 +5,13 @@ import test from 'node:test';
 // Test the production HTML, including Astro rendering, on every public route.
 // Run npm run build before this test so dist reflects the current source.
 const pages = await readdir(new URL('../dist/', import.meta.url), { recursive: true });
-const routes = pages.filter((path) => path.endsWith('.html') && !path.startsWith('admin/'));
+const routes = pages.filter((path) => path.endsWith('.html') && !path.startsWith('admin/') && !path.startsWith('officetour/'));
 assert.ok(routes.includes('index.html'), 'Build the public site before running these tests');
 const text = (html) => html.replace(/<img\b[^>]*alt="([^"]*)"[^>]*>/g, '$1').replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim();
 const links = (html) => [...html.matchAll(/<a\b[^>]*href="([^"]*)"[^>]*>([\s\S]*?)<\/a>/g)]
   .map(([, href, label]) => [text(label), href]);
 const primary = [
-  ['Projects', '/projects'], ['AI Agents', '/ai-agents'],
+  ['Office Tour', '/officetour/'], ['Projects', '/projects'], ['AI Agents', '/ai-agents'],
   ['Austin Favorites', '/austin-favorites'], ['About', '/about'], ['Newsletter', '/newsletter'],
 ];
 
@@ -59,6 +59,21 @@ test('CMS editor is copied unchanged into the build', async () => {
     await readFile(new URL('../dist/admin/index.html', import.meta.url), 'utf8'),
     await readFile(new URL('../public/admin/index.html', import.meta.url), 'utf8'),
   );
+});
+
+test('office tour: ships whole, links home, and is easy to find from the homepage', async () => {
+  const dist = new URL('../dist/', import.meta.url);
+  const tour = await readFile(new URL('officetour/index.html', dist), 'utf8');
+  assert.match(tour, /<base href="\/officetour\/">/);
+  assert.match(tour, /id="brand" href="\/"/);
+  const parts = await Promise.all(['hq.js', 'kit.js', 'cast.js'].map((file) => readFile(new URL(`officetour/${file}`, dist), 'utf8')));
+  const files = new Set([tour, ...parts].flatMap((source) => [...source.matchAll(/['"(](?:\.\/)?([\w.-]+\.(?:js|webp|png|woff2))['")]/g)].map(([, file]) => file)));
+  assert.ok(files.size >= 8, 'Finds the files the tour loads');
+  for (const file of files) await readFile(new URL(`officetour/${file}`, dist));
+  assert.doesNotMatch(tour + parts.join(''), /\bfetch\(|XMLHttpRequest|WebSocket/, 'The tour is pretend and talks to nothing');
+  const main = (await readFile(new URL('index.html', dist), 'utf8')).match(/<main\b[\s\S]*<\/main>/)[0];
+  assert.equal(main.split('href="/officetour/"').length - 1, 2, 'Hero button and banner');
+  assert.ok(main.indexOf('class="tour ') < main.indexOf('id="explore"'), 'Banner sits above the four doors');
 });
 
 test('homepage: public work comes first, and unfinished pages do not promise more than they have', async () => {
