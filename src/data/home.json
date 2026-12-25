@@ -5,6 +5,12 @@
   "statement": "A small studio for big ideas.",
   "lede": "Projects, experiments, and useful ideas across AI, travel, tech, and everyday life.",
   "exploreLink": "See what’s inside",
+  "tour": {
+    "button": "Tour the office",
+    "title": "The office is open",
+    "copy": "Wander our entirely fictional headquarters in 3D. Meet the staff, pet the dogs, and help us find ten missing socks. Please don’t press the red button.",
+    "action": "Take the tour"
+  },
   "exploreEyebrow": "Four doors, one studio",
   "exploreTitle": "Explore Big Sox",
   "exploreIntro": "Pick a direction. Everything here starts with curiosity and gets built in public when it’s ready.",

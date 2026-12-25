@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<base href="/officetour/">
+<title>Office Tour | Big Sox Studios</title>
+<meta name="description" content="Tour the entirely fictional headquarters of Big Sox Studios. Meet the staff, pet the dogs and find ten missing socks.">
+<link rel="canonical" href="https://bigsoxstudios.com/officetour/">
+<meta name="theme-color" content="#58c4e6">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Office Tour | Big Sox Studios">
+<meta property="og:description" content="Tour the entirely fictional headquarters of Big Sox Studios. Meet the staff, pet the dogs and find ten missing socks.">
+<meta property="og:url" content="https://bigsoxstudios.com/officetour/">
+<meta property="og:image" content="https://bigsoxstudios.com/officetour/share.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="patch.png">
+<style>
+@font-face{font-family:"Baloo 2";src:url(baloo-2.woff2) format("woff2");font-weight:400 800;font-display:swap} /* SIL Open Font License 1.1 */
+:root{--ink:#26201c;--paper:#fff8ea;--orange:#f2641a;--deep:#b93f05;--sky1:#58c4e6;--sky2:#c9f0ee;--hud:#26201c}
+body.night{--sky1:#1b1c4b;--sky2:#6a4f9c;--hud:#fff8ea}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0;overflow:hidden}
+body{font:500 16px/1.35 "Baloo 2","Trebuchet MS",sans-serif;color:var(--ink);background:var(--sky1)}
+#sky,#sky::after{position:fixed;inset:0;background:linear-gradient(#58c4e6,#c9f0ee)}
+#sky::after{content:"";background:radial-gradient(circle at 20% 30%,#fff 1.2px,#fff0 2px) 0 0/170px 210px,radial-gradient(circle at 70% 60%,#ffe9b8 1.6px,#fff0 2.4px) 40px 20px/230px 260px,radial-gradient(circle at 45% 80%,#fffb 1px,#fff0 1.700px) 90px 60px/130px 150px,linear-gradient(#1b1c4b,#6a4f9c);opacity:0;transition:opacity 1s}
+.night #sky::after{opacity:1}
+canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;outline:none}
+button,a{font:inherit;color:inherit;-webkit-tap-highlight-color:transparent}
+button{border:0;cursor:pointer;touch-action:manipulation}
+body{-webkit-user-select:none;user-select:none;overscroll-behavior:none}
+#load{position:fixed;inset:0;z-index:5;display:grid;place-content:center;justify-items:center;gap:10px;background:linear-gradient(#58c4e6,#c9f0ee);font-weight:800;font-size:20px;transition:opacity .6s}
+#load.done{opacity:0;pointer-events:none}
+#load img{width:92px;height:auto;animation:bob .7s ease-in-out infinite alternate}
+@keyframes bob{from{transform:translateY(5px) rotate(-4deg)}to{transform:translateY(-9px) rotate(4deg)}}
+@keyframes pop{from{scale:.7;opacity:0}60%{scale:1.05;opacity:1}to{scale:1}}
+@keyframes rise{from{transform:translateY(26px);opacity:0}}
+:focus-visible{outline:3px solid var(--ink);outline-offset:2px;box-shadow:0 0 0 3px var(--paper)}
+[hidden]{display:none!important}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="sky"></div>
+<div id="load" role="status"><img src="patch.png" alt="">The elevator is on its way</div>
+<canvas id="c" tabindex="-1" aria-label="3D cutaway of the Big Sox Studios building"></canvas>
+
+<style>
+header{position:fixed;top:0;left:0;right:0;padding:12px 14px;display:flex;gap:8px;align-items:flex-start;pointer-events:none}
+header>*{pointer-events:auto}
+#brand{display:block;margin-right:auto;border-radius:10px}
+#brand img{display:block;height:54px;width:auto}
+.night #brand .d,body:not(.night) #brand .l{display:none}
+.key{min-width:44px;height:44px;border-radius:14px;background:var(--paper);display:grid;place-items:center;box-shadow:0 3px 0 #0003}
+.key:active{translate:0 2px;box-shadow:0 1px 0 #0003}
+.key svg{width:24px;height:24px}
+#socks{display:flex;gap:6px;align-items:center;padding:0 12px 0 8px;font-weight:800;font-size:18px}
+#stab{position:fixed;top:72px;left:16px;width:196px;white-space:nowrap;background:var(--paper);border-radius:12px;padding:4px 10px 9px;font-size:14px;font-weight:700;pointer-events:none}
+#stab i{display:block;height:10px;border-radius:6px;background:#ecd9b6;overflow:hidden;margin-top:2px}
+#stab b{display:block;height:100%;width:100%;border-radius:6px;background:var(--orange);transition:width .5s}
+@media(max-width:480px){#brand img{height:42px}#stab{top:62px;left:14px}}
+</style>
+<header>
+  <a id="brand" href="/" aria-label="Back to the Big Sox Studios homepage"><img class="d" src="logo.webp" alt=""><img class="l" src="logo-light.webp" alt=""></a>
+  <button class="key" id="socks" aria-label="Socks found, tap for a hint"><svg viewBox="0 0 24 24"><path d="M8 2h8v10l4 5a4 4 0 0 1-6 5L8 15z" fill="#fff" stroke="#26201c" stroke-width="1.8" stroke-linejoin="round"/><path d="M8 5h8v3H8z" fill="#f2641a"/></svg><span id="count">0/10</span></button>
+  <button class="key" id="night" aria-pressed="false" aria-label="Night mode"><svg viewBox="0 0 24 24"><g id="day" hidden fill="#f2641a" stroke="#f2641a" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.500v2M12 19.500v2M2.500 12h2M19.500 12h2M5.300 5.300l1.400 1.400M17.300 17.300l1.400 1.400M5.300 18.700l1.400-1.400M17.300 6.700l1.400-1.400"/></g><path id="moon" d="M20 14.5A8.5 8.5 0 1 1 10 4a7 7 0 0 0 10 10.500z" fill="#26201c"/></svg></button>
+  <button class="key" id="sound" aria-pressed="false" aria-label="Sound"><svg viewBox="0 0 24 24" fill="none" stroke="#26201c" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500z" fill="#26201c"/><path id="son" d="M15.500 9a4 4 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11" hidden/><path id="soff" d="M16 9.500l5 5m0-5l-5 5"/></svg></button>
+</header>
+<div id="stab"><span id="stabt">Corporate stability 100%</span><i><b id="stabb"></b></i></div>
+
+<style>
+#bub{position:fixed;left:0;top:0;max-width:min(270px,74vw);background:var(--paper);border-radius:18px;padding:9px 14px 10px;font-weight:700;line-height:1.22;box-shadow:0 4px 0 #0002;pointer-events:none;will-change:transform;animation:pop .28s ease-out;transform-origin:50% 100%}
+#bub small{display:block;color:var(--deep);font-size:14px;font-weight:800}
+#bub::after{content:"";position:absolute;left:calc(50% - 9px + var(--tip,0px));bottom:-9px;border:9px solid transparent;border-bottom:0;border-top-color:var(--paper)}
+#low{position:fixed;left:0;right:0;bottom:0;padding:0 12px max(14px,env(safe-area-inset-bottom));display:grid;justify-items:center;gap:8px;pointer-events:none}
+#low>*{pointer-events:auto}
+#news{max-width:600px;background:var(--ink);color:var(--paper);border-radius:16px;padding:10px 16px;line-height:1.25;text-align:center;text-wrap:balance}
+#news b{color:#ffb35c}
+#dirb{height:50px;padding:0 24px;border-radius:25px;background:var(--orange);color:var(--ink);font-weight:800;font-size:19px;box-shadow:0 4px 0 var(--deep)}
+#dirb:active{translate:0 3px;box-shadow:0 1px 0 var(--deep)}
+#card{animation:rise .32s cubic-bezier(.2,.8,.3,1);width:min(560px,100%);background:var(--paper);border-radius:22px;padding:14px 16px 14px;box-shadow:0 5px 0 #0002}
+#card h1{font-size:27px;line-height:1.05;margin:0 0 4px;font-weight:800}
+#card p{margin:0 0 10px;line-height:1.3}
+#card nav{display:flex;gap:8px;align-items:center}
+#card nav button{white-space:nowrap;flex:none}
+#card nav button,#card nav a{height:44px;border-radius:14px;padding:0 13px;background:#f3dfbd;font-weight:700;text-decoration:none;display:grid;place-items:center}
+#card nav #back{background:var(--ink);color:var(--paper)}
+#card nav a{margin-left:auto;background:none;text-decoration:underline;padding:0 4px;color:var(--deep);text-align:right;line-height:1.1}
+@media(max-height:480px){#low{padding-bottom:8px}#news,#card p{display:none}#card h1{font-size:20px;margin:0}#card{width:auto;padding:8px 12px;display:flex;gap:14px;align-items:center}#card nav a{line-height:44px}}
+#acts button{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+#acts button:focus{position:static;clip-path:none;width:auto;height:44px;padding:0 14px;border-radius:14px;background:var(--orange);font-weight:700;margin-bottom:8px}
+</style>
+<div id="bub" hidden role="status"><small id="who"></small><span id="says"></span></div>
+<div id="low">
+  <div id="news" aria-live="polite"><b>Intercom:</b> <span id="newst">Welcome to Big Sox HQ. Ten socks are missing. Tap any room to look around.</span></div>
+  <button id="dirb">Take the elevator</button>
+  <section id="card" hidden aria-live="polite">
+    <h1 id="ct"></h1><p id="cd"></p><div id="acts"></div>
+    <nav><button id="back">All floors</button><button id="prev" aria-label="Previous room">Prev</button><button id="next" aria-label="Next room">Next</button><a id="cl" href="#"></a></nav>
+  </section>
+</div>
+
+<style>
+dialog{border:0;padding:0;background:none;color:inherit;max-width:min(430px,calc(100vw - 24px));width:100%;max-height:92vh}
+dialog::backdrop{background:#26201c99}
+#panel{background:#e4e2dc;border-radius:26px;padding:18px;box-shadow:inset 0 0 0 5px #bdb9b0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#panel h2,#panel .x{grid-column:1/-1}
+#panel h2{margin:0;font-size:24px;line-height:1.1}
+#panel button{min-height:52px;border-radius:26px;background:var(--paper);font-weight:700;line-height:1.1;padding:6px 12px;box-shadow:0 3px 0 #a9a59b}
+#panel button:active{background:#ffd27a}
+#panel .x{background:var(--ink);color:var(--paper);min-height:46px}
+#cert>div{background:var(--paper);border-radius:10px;padding:26px 22px;text-align:center;box-shadow:inset 0 0 0 8px var(--orange),inset 0 0 0 12px var(--paper),inset 0 0 0 14px var(--orange)}
+#cert h2{font-size:32px;line-height:1.02;margin:6px 0 10px}
+#cert p{margin:0 0 14px}
+#cert button{height:46px;border-radius:23px;padding:0 20px;background:var(--orange);font-weight:800;margin:3px}
+#cert button+button{background:#f3dfbd}
+#fail{position:fixed;inset:0;z-index:6;display:grid;place-content:center;padding:30px;text-align:center;background:var(--sky2)}
+</style>
+<dialog id="dir"><div id="panel"><h2>Which floor?</h2></div></dialog>
+<dialog id="cert"><div><img src="patch.png" width="78" height="90" alt="Corgi patch"><h2>Honorary Chief Sock Finder</h2><p>You found all ten missing socks. This title carries no salary, no authority and one parking space, which is also missing.</p><p id="cdate"></p><button id="copy">Copy my announcement</button><button id="certx">Return to work</button></div></dialog>
+<div id="fail" hidden><h1>The building couldn't load</h1><p>This tour needs WebGL. Try a current version of Safari or Chrome.</p><p><a href="https://bigsoxstudios.com">Visit Big Sox Studios</a></p></div>
+<script type="module" src="hq.js"></script>
+<script>addEventListener("error",e=>{if(!window.HQ&&/hq|kit|cast|three/.test(e.filename||""))document.getElementById("fail").hidden=false},true)</script>
+</body>
+</html>
