@@ -32,9 +32,10 @@ editor sets it once from the first date and headline. Later edits do not change 
 | Independent review | An authorized AI that did not write the change |
 | Final merge | Greg, always and only |
 
-**The weekly review is not active.** The manual trial and the report-only scheduled
-run are done. It still needs Greg's explicit approval to turn it on. A scheduled run
-only reports: it opens no branch or pull request and changes nothing.
+**The weekly review is active:** Mondays at 9:00 AM Central, run by Muse. Greg approved
+turning it on after a manual trial and a report-only scheduled run. A scheduled run
+only reports: it opens no branch or pull request and changes nothing. Greg can pause it
+at any time by telling Muse.
 
 ## Weekly editorial review
 
