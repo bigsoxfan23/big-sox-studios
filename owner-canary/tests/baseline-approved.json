@@ -88,13 +88,19 @@
   },
   "eslint.config.js": {
    "baseBlob": "d06a8409d48e597c08bdc1c24c502de1e559dc5f",
-   "approvedBlob": "bcab62b42caa64cc3d869dd06ab5b84a809ce3c9",
+   "approvedBlob": "5d7ff7f09d3a5cb7773f296764e707f46e47f71f",
    "changes": [
     {
      "commit": "e2c739410c8d87d4e1d2ba6cf57b7a04d27c7658",
      "pr": 36,
      "status": "merged to main",
      "subject": "feat(members): implement secure membership request and owner review (Task #11b)"
+    },
+    {
+     "commit": "3c9af507b3d9208d3ff81c0d737d4de4efcbef0b",
+     "pr": 95,
+     "status": "merged to main",
+     "subject": "Add the 3D office tour and link it from the homepage"
     }
    ]
   },
@@ -580,7 +586,7 @@
   },
   "public/admin/config.yml": {
    "baseBlob": "1393eff44738316774a9d660293998b12f6097e7",
-   "approvedBlob": "738796da9d37cb88b5ec8d54012da98ec98f9981",
+   "approvedBlob": "41f59454aa603e855bd01dff0891ddbe32773204",
    "changes": [
     {
      "commit": "6d87d8401947557ff709ae759463c28200751205",
@@ -599,6 +605,12 @@
      "pr": 91,
      "status": "proposed in PR 91, pending owner approval",
      "subject": "Homepage: put public work first and make every status honest"
+    },
+    {
+     "commit": "3c9af507b3d9208d3ff81c0d737d4de4efcbef0b",
+     "pr": 95,
+     "status": "merged to main",
+     "subject": "Add the 3D office tour and link it from the homepage"
     }
    ]
   },
@@ -616,19 +628,25 @@
   },
   "src/components/SiteFooter.astro": {
    "baseBlob": "43da94a876e5975df792cbee4f19b947a80189f7",
-   "approvedBlob": "b0bc4d89333d18d6d58e2d63c8556389e4a2535b",
+   "approvedBlob": "24044003a421d47b8dce27f4d813c85e9bdf5dab",
    "changes": [
     {
      "commit": "6d87d8401947557ff709ae759463c28200751205",
      "pr": 90,
      "status": "proposed in PR 90, pending independent review and owner approval",
      "subject": "Add Studio Updates: What's New, /updates/ archive, CMS collection and content checks"
+    },
+    {
+     "commit": "3c9af507b3d9208d3ff81c0d737d4de4efcbef0b",
+     "pr": 95,
+     "status": "merged to main",
+     "subject": "Add the 3D office tour and link it from the homepage"
     }
    ]
   },
   "src/components/SiteHeader.astro": {
    "baseBlob": "c9c0a5391eb8c702a993ac3a3fc0c7f19feb5e4b",
-   "approvedBlob": "69945d434df148d9700c0111c4c8b582133b5464",
+   "approvedBlob": "d8a87c72c3fd871defca5a73c5e2420686b67308",
    "changes": [
     {
      "commit": "960a92ea2625850bbc35a11824d59dfdf6506005",
@@ -653,6 +671,12 @@
      "pr": 91,
      "status": "proposed in PR 91, pending owner approval",
      "subject": "Homepage: put public work first and make every status honest"
+    },
+    {
+     "commit": "3c9af507b3d9208d3ff81c0d737d4de4efcbef0b",
+     "pr": 95,
+     "status": "merged to main",
+     "subject": "Add the 3D office tour and link it from the homepage"
     }
    ]
   },
@@ -694,7 +718,7 @@
   },
   "src/data/home.json": {
    "baseBlob": "b2260a3bbed910a9a991d1cff93fd2d6d465e957",
-   "approvedBlob": "cd70940ccb226bce24a772a5b415dde1bc7ed119",
+   "approvedBlob": "9647eebf5498c7bd4ec6ae94c0b4d9e2e9e6643e",
    "changes": [
     {
      "commit": "6d87d8401947557ff709ae759463c28200751205",
@@ -707,6 +731,12 @@
      "pr": 91,
      "status": "proposed in PR 91, pending owner approval",
      "subject": "Homepage: put public work first and make every status honest"
+    },
+    {
+     "commit": "3c9af507b3d9208d3ff81c0d737d4de4efcbef0b",
+     "pr": 95,
+     "status": "merged to main",
+     "subject": "Add the 3D office tour and link it from the homepage"
     }
    ]
   },
@@ -748,7 +778,7 @@
   },
   "src/pages/index.astro": {
    "baseBlob": "aa473607386fb9fd4502d5aee70e90b2f801e227",
-   "approvedBlob": "417d5ca9fab4a54f28a5d0cba14e4c6191fdb889",
+   "approvedBlob": "448a894f631bf3638b51b796060c4fe555fee87f",
    "changes": [
     {
      "commit": "6d87d8401947557ff709ae759463c28200751205",
@@ -767,6 +797,12 @@
      "pr": 94,
      "status": "approved by owner before merge, no independent review",
      "subject": "Remove the line above Explore"
+    },
+    {
+     "commit": "3c9af507b3d9208d3ff81c0d737d4de4efcbef0b",
+     "pr": 95,
+     "status": "merged to main",
+     "subject": "Add the 3D office tour and link it from the homepage"
     }
    ]
   },
