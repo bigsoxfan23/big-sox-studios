@@ -28,13 +28,13 @@ editor sets it once from the first date and headline. Later edits do not change 
 | Role | Who |
 | --- | --- |
 | Weekly editorial review | Muse (Socket) |
-| Code changes, and backup for the review | Claude |
-| Independent review of code | ChatGPT, or another authorized AI that did not write it |
+| Opening the update pull request, code changes, and backup for the review | Claude |
+| Independent review | An authorized AI that did not write the change |
 | Final merge | Greg, always and only |
 
-**The weekly review is not active.** It needs, in order: one manual trial from
-proposal to live page, one scheduled run that only reports, then Greg's explicit
-approval to turn it on.
+**The weekly review is not active.** The manual trial and the report-only scheduled
+run are done. It still needs Greg's explicit approval to turn it on. A scheduled run
+only reports: it opens no branch or pull request and changes nothing.
 
 ## Weekly editorial review
 
@@ -57,6 +57,10 @@ Do these in order. If a step fails or cannot be done, stop there and tell Greg.
 
 **Propose**
 
+Muse's part ends with the report. After Greg approves the wording, Claude does the
+two steps below, because the privacy check needs a terms file that only Claude's
+workspace holds. If Claude cannot run the check, nothing is pushed.
+
 6. **Screen for privacy.** Run the outgoing check below on the exact commits and pull
    request text, and read them yourself. Open every new or changed image and look at
    it. Fix findings before pushing: rewriting a branch afterward does not make it
@@ -69,9 +73,9 @@ Do these in order. If a step fails or cannot be done, stop there and tell Greg.
 8. **CI.** Every check must pass on the pull request's latest commit.
 9. **Independent review.** An AI that did not write the change reviews that commit and
    names its full ID. Any later commit needs a new review.
-10. **Preview.** Look at that commit on an isolated Cloudflare preview with no
-    production data attached. Preview links are off today, so until Greg approves a
-    safe setup, only he can accept a local build instead, one pull request at a time.
+10. **Preview.** Greg looks at phone pictures of a local build of that commit. This is
+    enough for a change that only adds or edits update text. Anything else needs his
+    separate acceptance. Cloudflare preview links stay off.
 
 **Publish**
 
