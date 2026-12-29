@@ -604,7 +604,7 @@
   },
   "public/admin/config.yml": {
    "baseBlob": "1393eff44738316774a9d660293998b12f6097e7",
-   "approvedBlob": "633eabdc2bc184744b846c3246ff48cf321915dc",
+   "approvedBlob": "d02ad056d69275771164f71d2b14d37b83939550",
    "changes": [
     {
      "commit": "6d87d8401947557ff709ae759463c28200751205",
@@ -635,6 +635,12 @@
      "pr": 100,
      "status": "proposed in PR 100, pending independent review and owner approval",
      "subject": "Add The Sock Drawer's email design, archive pages and Thursday feed"
+    },
+    {
+     "commit": "30ab0f5696f9ea7ef57ce7702b5ec0bda36291c3",
+     "pr": 100,
+     "status": "proposed in PR 100, pending independent review and owner approval",
+     "subject": "Newsletter: prove confirmation, use links once, hold the contact limit and lock approved issues"
     }
    ]
   },
@@ -718,7 +724,7 @@
   },
   "src/content.config.ts": {
    "baseBlob": "44fa657ae10e54fb6f636d25d0eefd5c42f0c1df",
-   "approvedBlob": "9a32879c2ed7772ccfcc73f6588b45842780a4f9",
+   "approvedBlob": "f8012baba3fb932f6b973c67e23e098c9a944c14",
    "changes": [
     {
      "commit": "6d87d8401947557ff709ae759463c28200751205",
@@ -743,6 +749,12 @@
      "pr": 100,
      "status": "proposed in PR 100, pending independent review and owner approval",
      "subject": "Add The Sock Drawer's email design, archive pages and Thursday feed"
+    },
+    {
+     "commit": "30ab0f5696f9ea7ef57ce7702b5ec0bda36291c3",
+     "pr": 100,
+     "status": "proposed in PR 100, pending independent review and owner approval",
+     "subject": "Newsletter: prove confirmation, use links once, hold the contact limit and lock approved issues"
     }
    ]
   },
