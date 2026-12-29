@@ -47,7 +47,10 @@ one never sees it before the person uses it. There is no way to name an address 
 
 `CONTACTS_COUNTED` on the private Worker is both the starting count and the pause switch. It holds
 the time of the last count, in UTC, and the total: `2027-03-01T16:05Z 412`. With `paused`, or
-anything else, nobody new can join. It starts as `paused`.
+anything that isn't a real time and a plain number, no new contact is created. It starts as
+`paused`. Someone who already is a contact can still use a link they have, because that adds nobody.
+
+The same setting can be deployed again. A different total needs a newer time.
 
 **The rule: while joining is on, nobody and nothing else adds contacts to this Resend account.**
 Not by hand, by import, by API, by another tool or by a Resend Automation, which can create
@@ -56,18 +59,26 @@ contacts by itself. The one exception is "We couldn't tell" below.
 **To add contacts any other way, or to free places after deleting some:**
 
 1. Set `CONTACTS_COUNTED` to `paused` and deploy the change.
-2. Wait 15 minutes. Joins already under way finish in that time, and Cloudflare can take five
-   minutes to pass a changed setting to storage. Then sign up on the page with your own address. It
-   must say
-   that sign-ups are taking a short break. If not, stop here.
-3. Add or delete the contacts. Wait until an import has finished.
-4. Count every contact in Resend, in all segments, unsubscribed people included. Use the full
-   contact list or an export, not the usage page. Count again a few minutes later. Both counts
-   must match. If in doubt, use the higher number.
-5. Set `CONTACTS_COUNTED` to the time of the last count and the total, and deploy.
+2. Wait 15 minutes. Cloudflare can take five to pass a changed setting to storage. Then sign up on
+   the page with your own address. It must say that sign-ups are taking a short break. This check
+   also records the pause, so joining can only start again with a count made after it. If it says
+   anything else, stop here.
+3. Count every contact in Resend, in all segments, unsubscribed people included. Use the full
+   contact list or an export, not the usage page.
+4. Add or delete contacts. **After adding, the total may be 930 at most.** Wait until an import has
+   finished.
+5. Count again, and once more a few minutes later. Both counts must match. If in doubt, use the
+   higher number.
+6. Set `CONTACTS_COUNTED` to the time of the last count and the total, and deploy.
 
-Steps 4 and 5 are also how joining is opened for the first time, and how it resumes after
+Steps 5 and 6 are also how joining is opened for the first time, and how it resumes after
 stopping by itself. Never use a time before the count was made or a guessed total.
+
+**Why 930.** Waiting does not prove that every join has finished: Cloudflare sets no time limit on a
+request. A request to create a contact is dropped if it is held up for more than 20 seconds, but
+one that was sent may still work after its answer got lost. So the private Worker allows at most
+20 requests that are under way or unclear, and 20 places stay free for them. Even if all of them
+turn out to have worked, the total is 950.
 
 **What this can't do.** Nobody can lock the Resend account to one Worker. If someone skips these
 steps and Resend's number is behind as well, the private Worker can't know, and the total can
@@ -78,7 +89,9 @@ are for that. Once Resend's number catches up, joining stops.
 
 - **"We couldn't tell whether you were added."** Look the person up in Resend. If they are missing
   and want to join, add them by hand, to this segment and with this topic on. No pause is needed:
-  their place is already counted.
+  their place is already counted. Ask them to press the button in their email again, or to sign up
+  again if it is older than 48 hours. Until they do, their place still counts as unclear, and after
+  a new count it is counted twice. With 20 unclear places, joining stops. That errs on the safe side.
 - **"You joined before, but we can't find you."** Their contact was deleted. Add them again with the
   steps above, because their place may have been freed.
 - **Never change `LINK_KEY` once people have joined.** The fingerprints depend on it, so a new key
@@ -127,8 +140,7 @@ or the finished email would be refused on Thursday.
 
 - **To stop:** set `SIGNUPS_OPEN` and `SEND_ENABLED` to `"false"` and `CONTACTS_COUNTED` to `paused`.
   This stops new work. It does not cancel work already under way: a join or a send that has
-  started can still finish. Wait 15 minutes before relying on it. If an issue may be going out,
-  look in Resend first.
+  started can still finish, and no waiting time proves that it has. Look in Resend to be sure.
 - **Always keep** the private Worker, its storage and `LINK_KEY`. The storage holds the subscriber
   fingerprints, the places taken and the record of what was sent. Without them, people could be
   asked for twice, the limit would be wrong and an issue could go out again.

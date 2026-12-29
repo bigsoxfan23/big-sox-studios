@@ -15,10 +15,12 @@ export function validEmail(value) {
 
 // One call to Resend. Errors carry a status and Resend's own error name only: never an
 // address, a key or any other part of the response. Callers check what a success contains.
-export async function resend(env, keyName, method, path, body, headers = {}) {
+// After `sendBy` the request is not made at all. The clock is read with nothing in between.
+export async function resend(env, keyName, method, path, body, headers = {}, sendBy = Infinity) {
   const key = env[keyName];
   if (typeof key !== 'string' || !/^[\x21-\x7e]{12,1024}$/.test(key)) throw reject(503, 'configuration');
   let response;
+  if (Date.now() > sendBy) throw Object.assign(reject(503, 'too_late'), { unsent: true });
   try {
     // "manual" keeps the key from following a redirect to another host.
     response = await fetch(`https://api.resend.com${path}`, {

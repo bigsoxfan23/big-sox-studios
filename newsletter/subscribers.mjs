@@ -7,6 +7,10 @@ import { confirmationContent } from '../src/lib/newsletter-email.mjs';
 import { DAY, FROM, FULL_KEY, REPLY_TO, SITE, UUID, reject, resend, validEmail } from './shared.mjs';
 
 export const CONTACT_CAP = 950; // Resend's free plan stops newsletters above 1,000.
+// The most requests that may be under way or unclear at once. People who add contacts by hand
+// keep this many places free (README.md, "Counting contacts"), so none of them can go over.
+const OPEN_PLACES = 20;
+const SEND_WITHIN = 20000; // A contact request that is held up longer than this is never made.
 const COUNT_MARGIN = 15 * 60000; // Someone who joined this shortly before a count may be missing from it.
 const LIFETIME = 2 * DAY;
 const RESEND_WAIT = 10 * 60000;
@@ -18,9 +22,10 @@ const REFUSED = [400, 401, 403, 422, 429];
 // CONTACTS_COUNTED: when a person last counted every contact in Resend, and how many there were,
 // such as "2027-03-01T16:05Z 412". Anything else, such as "paused", means nobody new can join.
 export function contactCount(value) {
-  const [, time, total] = /^(\d{4}-\d\d-\d\dT\d\d:\d\dZ) (\d{1,6})$/.exec(value ?? '') ?? [];
-  const at = Date.parse(time);
-  return at <= Date.now() ? { at, total: Number(total) } : null;
+  const [, time, total] = /^(\d{4}-\d\d-\d\dT\d\d:\d\d)Z (0|[1-9]\d{0,5})$/.exec(typeof value === 'string' ? value : '') ?? [];
+  const at = Date.parse(`${time}Z`);
+  // JavaScript reads February 30 as March 2, so the time must also come back out unchanged.
+  return at <= Date.now() && new Date(at).toISOString().slice(0, 16) === time ? { at, total: Number(total) } : null;
 }
 
 const text = new TextEncoder();
@@ -69,32 +74,38 @@ export class SignupStore extends DurableObject {
     this.sql.exec('DELETE FROM daily WHERE day < ?', Math.floor(now / DAY) - 1);
   }
   fact(name) { return this.sql.exec('SELECT value FROM facts WHERE name = ?', name).toArray()[0]?.value ?? 0; }
-  keepFact(name, value) { this.sql.exec('INSERT OR REPLACE INTO facts (name, value) VALUES (?, ?)', name, value); }
+  // Joining stops now. Only a count made after this moment starts it again.
+  stop() { this.sql.exec("INSERT OR REPLACE INTO facts (name, value) VALUES ('stopped_at', ?)", Date.now()); }
   // The most contacts there can be, or null when nobody may be added. It rests on the last count
   // by a person plus everyone who may have joined here since, never on Resend's own number, which
   // can be days old. That number has one use: if it is higher than this, contacts were added
   // some other way, and joining stops until someone counts again.
   mostContacts(used, value) {
     const counted = contactCount(value);
+    // The first sign of a pause is remembered, so it can't end with a count from before it.
+    if (this.env.CONTACTS_COUNTED === 'paused' && this.fact('stopped_at') <= this.fact('counted_at')) this.stop();
     // After a change, this object and the Worker calling it can have different settings for a
-    // few minutes. Both must agree, and a count can't be replaced by an older one.
-    if (!counted || value !== this.env.CONTACTS_COUNTED || counted.at < this.fact('counted_at') || counted.at <= this.fact('stopped_at')) return null;
-    this.keepFact('counted_at', counted.at);
+    // few minutes. Both must agree. A count can be used again, but not replaced by an older one
+    // or by another total for the same minute.
+    if (!counted || value !== this.env.CONTACTS_COUNTED || counted.at <= this.fact('stopped_at')) return null;
+    const last = this.fact('counted_at');
+    if (counted.at < last || (counted.at === last && counted.total !== this.fact('counted_total'))) return null;
+    this.sql.exec("INSERT OR REPLACE INTO facts (name, value) VALUES ('counted_at', ?), ('counted_total', ?)", counted.at, counted.total);
     // Only people who had surely joined before the count are part of it. The rest come on top.
     const most = counted.total + this.count("members WHERE state <> 'created' OR created_at > ?", counted.at - COUNT_MARGIN);
     if (used <= most) return most;
-    this.keepFact('stopped_at', Date.now());
+    this.stop();
     console.error('newsletter_keeper', 'contacts_added_elsewhere');
     return null;
   }
   async reserve({ person, link, expires, dailyCap, used, counted }) {
     const now = Date.now(), day = Math.floor(now / DAY);
     this.purge(now);
+    const most = this.mostContacts(used, counted);
+    if (most === null) return 'full';
     const row = this.sql.exec('SELECT * FROM pending WHERE person = ?', person).toArray()[0];
     if (row && (row.sends >= SENDS_PER_ADDRESS || now - row.last_send < RESEND_WAIT || (row.state === 'working' && now - row.claimed_at < LEASE))) return 'recent';
     // Links already out there may all be used, so each one is counted as a taken place.
-    const most = this.mostContacts(used, counted);
-    if (most === null) return 'full';
     if (most + this.count("pending WHERE person <> ? AND state <> 'done'", person) >= CONTACT_CAP) return 'full';
     const sent = this.sql.exec('SELECT sends FROM daily WHERE day = ?', day).toArray()[0]?.sends ?? 0;
     if (sent >= dailyCap) return 'full';
@@ -130,10 +141,11 @@ export class SignupStore extends DurableObject {
     const most = this.mostContacts(used, counted);
     if (most === null) return 'paused';
     if (most >= CONTACT_CAP) return 'full';
+    if (this.count("members WHERE state = 'unknown'") >= OPEN_PLACES) return 'paused';
     this.sql.exec("INSERT INTO members (person, state) VALUES (?, 'unknown')", row.person);
     return 'taken';
   }
-  // Only after Resend clearly refused this claim's own request.
+  // Only when this claim's own request was never made, or Resend clearly refused it.
   givePlaceBack(claim) { this.sql.exec("DELETE FROM members WHERE state = 'unknown' AND person = (SELECT person FROM pending WHERE claim = ?)", claim); }
   finish(claim) {
     this.sql.exec("UPDATE members SET state = 'created', created_at = ? WHERE state = 'unknown' AND person = (SELECT person FROM pending WHERE claim = ?)", Date.now(), claim);
@@ -203,13 +215,14 @@ export async function confirmLink(env, token) {
     } else {
       // Resend documents no way to repeat this request safely. If one was ever made for this
       // person and the contact isn't there, someone has to look: it is never made again.
-      const place = await store(env).takePlace(claim, await contactUsage(env), env.CONTACTS_COUNTED);
+      const used = await contactUsage(env), sendBy = Date.now() + SEND_WITHIN;
+      const place = await store(env).takePlace(claim, used, env.CONTACTS_COUNTED);
       if (place !== 'taken') return await stop(place);
       let created;
       try {
-        created = await resend(env, FULL_KEY, 'POST', '/contacts', { email: link.email, unsubscribed: false, segments: [{ id: env.SEGMENT_ID }], topics: [{ id: env.TOPIC_ID, subscription: 'opt_in' }] });
+        created = await resend(env, FULL_KEY, 'POST', '/contacts', { email: link.email, unsubscribed: false, segments: [{ id: env.SEGMENT_ID }], topics: [{ id: env.TOPIC_ID, subscription: 'opt_in' }] }, {}, sendBy);
       } catch (error) {
-        if (REFUSED.includes(error.upstream)) await store(env).givePlaceBack(claim);
+        if (error.unsent || REFUSED.includes(error.upstream)) await store(env).givePlaceBack(claim);
         throw error;
       }
       if (!UUID.test(created?.id ?? '')) throw reject(503, 'contact');
