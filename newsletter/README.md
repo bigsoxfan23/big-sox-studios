@@ -23,7 +23,20 @@ at that point. With no issue, it sends a pre-approved quiet-week note, and it sk
 second of two quiet weeks in a row. If anything looks wrong, nothing goes out. An unclear
 answer from Resend while sending counts as sent, so an issue can never go out twice.
 
-`feed.json` does not exist yet. It comes with the email design in step 24C.
+## Writing an issue
+
+Add one file to `src/content/newsletter/`, named `YYYY-MM-DD-short-name.md`, where the date is
+the Thursday it goes out. `test/sample-issue.md` shows the format. That one file makes the
+email, the archive page and the feed. The build stops if the day is not a Thursday, a picture
+is missing, or the finished email would be refused on Thursday.
+
+- Merge before Thursday at 9 AM Central. An issue merged later is never sent by itself: give it
+  the next Thursday's date.
+- The archive page is public as soon as the issue is merged, so a few days before the email.
+- To stop an issue, remove its file or set `SEND_ENABLED` to `"false"`.
+- Use only facts that are already fine to share publicly.
+- Quiet-week notes are in `src/data/newsletter-quiet.json`. Greg approves new ones.
+- The design is in `src/lib/newsletter-email.mjs`.
 
 ## Limits and switches
 

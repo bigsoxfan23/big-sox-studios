@@ -2,10 +2,10 @@
 // add a confirmed subscriber, and send the approved issue on Thursday morning.
 // It has no way to read, list or export subscribers.
 import { DurableObject, WorkerEntrypoint } from 'cloudflare:workers';
+import { canSend } from '../src/lib/newsletter-email.mjs';
 import { DAY, FROM, REPLY_TO, SITE, reject, resend, validEmail } from './shared.mjs';
 
 const UUID = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
-const UNSUBSCRIBE = '{{{RESEND_UNSUBSCRIBE_URL}}}';
 const CONTACT_CAP = 950; // Resend's free plan stops newsletters above 1,000.
 const FULL_KEY = 'RESEND_FULL_KEY';
 
@@ -56,11 +56,7 @@ export function studioClock(time) {
 }
 
 export function checkIssue(issue) {
-  const good = (value, max) => typeof value === 'string' && value.trim().length > 0 && value.length <= max;
-  const ready = issue && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(issue.id ?? '') && good(issue.subject, 150) && !/[\r\n]/.test(issue.subject) &&
-    [issue.html, issue.text].every((body) => good(body, 90000) && body.split(UNSUBSCRIBE).length === 2 && !body.replace(UNSUBSCRIBE, '').includes('{{')) &&
-    !issue.subject.includes('{{') && !/<script/i.test(issue.html);
-  if (!ready) throw reject(503, 'issue');
+  if (!canSend(issue)) throw reject(503, 'issue');
   return issue;
 }
 

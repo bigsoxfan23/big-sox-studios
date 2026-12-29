@@ -53,7 +53,7 @@ async function studio({ signup = {}, keeper = {}, feed = { version: 1, issues: [
           return createSignup({ now: () => now, log: (step) => logs.push(step) }).fetch(request, { ...env, LIMITER });
         } };` },
       { ...module('newsletter/signup.mjs'), contents: read('newsletter/signup.mjs').replace('  purge(now) {', '  testDump() { return { pending: this.sql.exec("SELECT * FROM pending").toArray(), daily: this.sql.exec("SELECT * FROM daily").toArray() }; }\n  purge(now) {') },
-      module('newsletter/shared.mjs'), module('membership/common.mjs')] },
+      module('newsletter/shared.mjs'), module('src/lib/newsletter-email.mjs'), module('membership/common.mjs')] },
     { ...common, name: 'keeper', durableObjects: { LEDGER: { className: 'SendLedger', useSQLite: true } },
       serviceBindings: { SITE: () => new Response(typeof state.feed === 'string' ? state.feed : JSON.stringify(state.feed), { status: state.feedStatus }) },
       bindings: { SEND_ENABLED: 'true', SEGMENT_ID: SEGMENT, RESEND_FULL_KEY: 'synthetic-full-key', ...keeper },
@@ -64,7 +64,7 @@ async function studio({ signup = {}, keeper = {}, feed = { version: 1, issues: [
           const url = new URL(request.url);
           if (url.pathname !== '/test-run') return real.fetch(request, env);
           try { return new Response(await sendWeekly(env, Number(url.searchParams.get('time')))); } catch (error) { return new Response('error:' + error.reason); }
-        } };` }, module('newsletter/keeper.mjs'), module('newsletter/shared.mjs')] }
+        } };` }, module('newsletter/keeper.mjs'), module('newsletter/shared.mjs'), module('src/lib/newsletter-email.mjs')] }
   ] }));
   let visitor = 0;
   const post = async (path, body, { headers = {}, limit = 6, method = 'POST' } = {}) => {

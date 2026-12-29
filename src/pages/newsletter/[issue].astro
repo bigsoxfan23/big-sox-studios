@@ -1,0 +1,31 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { getIssues, longDate } from '../../lib/newsletter';
+export async function getStaticPaths() {
+  return (await getIssues()).map((issue) => ({ params: { issue: issue.id }, props: { issue } }));
+}
+const { issue } = Astro.props;
+---
+<BaseLayout title={`${issue.title} The Sock Drawer`} description={issue.summary}>
+  <div class="cuff" aria-hidden="true"></div>
+  <article class="container issue">
+    <p class="eyebrow">The Sock Drawer, issue {issue.number}</p>
+    <h1>{issue.title}</h1>
+    <p class="date"><time datetime={issue.sendOn}>{longDate(issue.sendOn)}</time></p>
+    {issue.picture && <img src={issue.picture.src} alt={issue.picture.alt} />}
+    {issue.story.map((text) => <p>{text}</p>)}
+    <a class="action" href={issue.button.href}>{issue.button.label}</a>
+    {issue.socks.length > 0 && <section aria-labelledby="socks"><h2 id="socks">Loose socks</h2>{issue.socks.map(({ lead, text }) => <p><strong>{lead}</strong> {text}</p>)}</section>}
+    <p class="back"><a href="/newsletter/">All issues of The Sock Drawer</a></p>
+  </article>
+</BaseLayout>
+<style>
+  .cuff{height:37px;margin-top:calc(-1 * clamp(3rem,8vw,7rem));background:linear-gradient(#e8590c 0 14px,transparent 14px 23px,#e8590c 23px)}
+  .issue{max-width:42rem;padding-block:2.5rem 3rem;font-size:1.1rem;line-height:1.65;overflow-wrap:anywhere}
+  h1{font-size:clamp(2.6rem,8vw,4.4rem);letter-spacing:-.035em;line-height:1.02}
+  .date{color:var(--muted);margin:0 0 1.5rem}
+  img{display:block;width:100%;height:auto;border-radius:1rem;margin-bottom:1.5rem}
+  .action{display:inline-block;margin-top:.5rem;padding:.95rem 1.6rem;border-radius:999px;background:var(--text);color:var(--bg);font-weight:850;text-decoration:none}
+  section{margin-top:2.5rem;padding:1.6rem;border-radius:1.25rem;background:var(--surface-strong);border:1px solid var(--border)}
+  h2{margin:0;font-size:1.9rem}section p{margin:1rem 0 0}.back{margin-top:2rem}
+</style>

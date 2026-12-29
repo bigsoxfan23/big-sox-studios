@@ -1,7 +1,7 @@
 // Values and helpers shared by the public sign-up Worker and the private keeper.
 export const FROM = 'The Sock Drawer from Big Sox Studios <newsletter@news.bigsoxstudios.com>';
 export const REPLY_TO = 'support@bigsoxstudios.com';
-export const SITE = 'https://bigsoxstudios.com';
+export { SITE } from '../src/lib/newsletter-email.mjs';
 export const DAY = 86400000;
 export const reject = (status, reason) => Object.assign(new Error('request rejected'), { status, reason });
 

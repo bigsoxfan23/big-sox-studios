@@ -2,6 +2,7 @@
 // can only send, limited to the newsletter domain. It cannot read or change the list.
 import { DurableObject } from 'cloudflare:workers';
 import { hmac, readBody, requireThat, sameSite, secret } from '../membership/common.mjs';
+import { confirmationContent } from '../src/lib/newsletter-email.mjs';
 import { DAY, FROM, REPLY_TO, SITE, reject, resend, validEmail } from './shared.mjs';
 
 const LIFETIME = 2 * DAY;
@@ -71,14 +72,7 @@ export class SignupStore extends DurableObject {
   }
 }
 
-export function confirmationEmail(email, token) {
-  const link = `${SITE}/newsletter/confirm/#${token}`;
-  return {
-    from: FROM, to: [email], reply_to: REPLY_TO, subject: 'One last step to open The Sock Drawer',
-    text: `Someone, hopefully you, asked to get The Sock Drawer, a short weekly email from Big Sox Studios.\n\nConfirm here:\n${link}\n\nThe link works for 48 hours. If this wasn't you, ignore this email and you won't hear from us again.`,
-    html: `<!doctype html><html lang="en"><body style="margin:0;background:#fbf6ea;color:#1d1a16;font:17px/1.6 Arial,Helvetica,sans-serif"><div style="max-width:520px;margin:0 auto;padding:32px 24px"><h1 style="font-size:28px;line-height:1.2;margin:0 0 16px">One last step.</h1><p>Someone, hopefully you, asked to get <strong>The Sock Drawer</strong>, a short weekly email from Big Sox Studios.</p><p style="margin:28px 0"><a href="${link}" style="display:inline-block;background:#1d1a16;color:#fbf6ea;padding:14px 26px;border-radius:999px;text-decoration:none;font-weight:bold">Open the drawer</a></p><p style="font-size:14px">The link works for 48 hours. If this wasn’t you, ignore this email and you won’t hear from us again.</p></div></body></html>`
-  };
-}
+export const confirmationEmail = (email, token) => ({ from: FROM, to: [email], reply_to: REPLY_TO, ...confirmationContent(`${SITE}/newsletter/confirm/#${token}`) });
 
 const LIMITED = { 429: 'Too many attempts. Please wait a minute and try again.', 503: 'Something on our side isn’t working. Please try again later.' };
 export function createSignup({ fetcher = fetch, now = () => Date.now(), log = (step) => console.error('newsletter_signup', step) } = {}) {
