@@ -50,7 +50,12 @@ the time of the last count, in UTC, and the total: `2027-03-01T16:05Z 412`. With
 anything that isn't a real time and a plain number, no new contact is created. It starts as
 `paused`. Someone who already is a contact can still use a link they have, because that adds nobody.
 
-The same setting can be deployed again. A different total needs a newer time.
+The same count can be deployed again, but a different total needs a newer time. **After a pause, only
+a count made later works.** Every sign-up or confirmation that finds a pause, in the Worker or in
+its storage, records that moment for good. A pause that no visitor ran into is not recorded, which
+is why step 2 below matters. A typing mistake counts as a pause too. If joining stopped by itself
+because Resend showed too many contacts, that moment is recorded separately, and the count must be
+newer than both.
 
 **The rule: while joining is on, nobody and nothing else adds contacts to this Resend account.**
 Not by hand, by import, by API, by another tool or by a Resend Automation, which can create
@@ -61,8 +66,7 @@ contacts by itself. The one exception is "We couldn't tell" below.
 1. Set `CONTACTS_COUNTED` to `paused` and deploy the change.
 2. Wait 15 minutes. Cloudflare can take five to pass a changed setting to storage. Then sign up on
    the page with your own address. It must say that sign-ups are taking a short break. This check
-   also records the pause, so joining can only start again with a count made after it. If it says
-   anything else, stop here.
+   also records the pause. If it says anything else, stop here.
 3. Count every contact in Resend, in all segments, unsubscribed people included. Use the full
    contact list or an export, not the usage page.
 4. Add or delete contacts. **After adding, the total may be 930 at most.** Wait until an import has
@@ -70,8 +74,10 @@ contacts by itself. The one exception is "We couldn't tell" below.
 5. Count again, and once more a few minutes later. Both counts must match. If in doubt, use the
    higher number.
 6. Set `CONTACTS_COUNTED` to the time of the last count and the total, and deploy.
+7. Wait 15 minutes and sign up once more. If it still says short break, someone visited while the
+   pause was being switched off, which counts as seeing it again. Repeat steps 5 and 6.
 
-Steps 5 and 6 are also how joining is opened for the first time, and how it resumes after
+Steps 5 to 7 are also how joining is opened for the first time, and how it resumes after
 stopping by itself. Never use a time before the count was made or a guessed total.
 
 **Why 930.** Waiting does not prove that every join has finished: Cloudflare sets no time limit on a
@@ -144,8 +150,9 @@ or the finished email would be refused on Thursday.
 - **Always keep** the private Worker, its storage and `LINK_KEY`. The storage holds the subscriber
   fingerprints, the places taken and the record of what was sent. Without them, people could be
   asked for twice, the limit would be wrong and an issue could go out again.
-- **Never go back to an older version with known faults:** `0e5f324`, `73eb863` or `0eca28e`, or
-  anything before them. Stay switched off and fix forward.
+- **Never go back to any earlier version of this newsletter.** Every one of these failed a review:
+  `0e5f324`, `73eb863`, `0eca28e`, `0a5c988` and `dc48467`. The versions before and between them have
+  the same faults. Stay switched off and fix forward.
 
 ## Limits and switches
 

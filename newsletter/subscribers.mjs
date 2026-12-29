@@ -74,27 +74,29 @@ export class SignupStore extends DurableObject {
     this.sql.exec('DELETE FROM daily WHERE day < ?', Math.floor(now / DAY) - 1);
   }
   fact(name) { return this.sql.exec('SELECT value FROM facts WHERE name = ?', name).toArray()[0]?.value ?? 0; }
-  // Joining stops now. Only a count made after this moment starts it again.
-  stop() { this.sql.exec("INSERT OR REPLACE INTO facts (name, value) VALUES ('stopped_at', ?)", Date.now()); }
+  // Joining stops now. Only a count made after this moment starts it again. The two reasons,
+  // 'paused_at' and 'stopped_at', are kept apart, and neither ever moves back.
+  close(reason) { this.sql.exec('INSERT INTO facts (name, value) VALUES (?, ?) ON CONFLICT (name) DO UPDATE SET value = MAX(value, excluded.value)', reason, Date.now()); }
+  // After a change, this object and the Worker calling it can have different settings for a few
+  // minutes. If either one has no usable count, that is a pause, and every time it is seen counts.
+  notePause(value) { if (!contactCount(value) || !contactCount(this.env.CONTACTS_COUNTED)) this.close('paused_at'); }
   // The most contacts there can be, or null when nobody may be added. It rests on the last count
   // by a person plus everyone who may have joined here since, never on Resend's own number, which
   // can be days old. That number has one use: if it is higher than this, contacts were added
   // some other way, and joining stops until someone counts again.
   mostContacts(used, value) {
+    this.notePause(value);
     const counted = contactCount(value);
-    // The first sign of a pause is remembered, so it can't end with a count from before it.
-    if (this.env.CONTACTS_COUNTED === 'paused' && this.fact('stopped_at') <= this.fact('counted_at')) this.stop();
-    // After a change, this object and the Worker calling it can have different settings for a
-    // few minutes. Both must agree. A count can be used again, but not replaced by an older one
-    // or by another total for the same minute.
-    if (!counted || value !== this.env.CONTACTS_COUNTED || counted.at <= this.fact('stopped_at')) return null;
+    // Both sides must agree. A count can be used again, but not replaced by an older one or by
+    // another total for the same minute.
+    if (!counted || value !== this.env.CONTACTS_COUNTED || counted.at <= Math.max(this.fact('paused_at'), this.fact('stopped_at'))) return null;
     const last = this.fact('counted_at');
     if (counted.at < last || (counted.at === last && counted.total !== this.fact('counted_total'))) return null;
     this.sql.exec("INSERT OR REPLACE INTO facts (name, value) VALUES ('counted_at', ?), ('counted_total', ?)", counted.at, counted.total);
     // Only people who had surely joined before the count are part of it. The rest come on top.
     const most = counted.total + this.count("members WHERE state <> 'created' OR created_at > ?", counted.at - COUNT_MARGIN);
     if (used <= most) return most;
-    this.stop();
+    this.close('stopped_at');
     console.error('newsletter_keeper', 'contacts_added_elsewhere');
     return null;
   }
@@ -119,8 +121,9 @@ export class SignupStore extends DurableObject {
   sendFailed(person, link) { this.sql.exec('UPDATE pending SET last_send = 0 WHERE person = ? AND link = ?', person, link); }
 
   // Exactly one confirmation can hold a link. If it dies, the lease runs out and a retry may take over.
-  claim(person, link) {
+  claim(person, link, counted) {
     const now = Date.now();
+    this.notePause(counted);
     this.purge(now);
     const row = this.sql.exec('SELECT * FROM pending WHERE person = ? AND link = ?', person, link).toArray()[0];
     if (!row || row.state === 'done') return { outcome: 'used' };
@@ -182,6 +185,7 @@ async function findContact(env, email, path) {
 // Returns 'sent' for new, repeated and existing addresses alike, or 'full'.
 export async function requestLink(env, email) {
   if (!validEmail(email)) throw reject(503, 'address');
+  await store(env).notePause(env.CONTACTS_COUNTED); // First, so that nothing below can hide a pause.
   const dailyCap = /^(?:[1-9]|[1-7]\d|80)$/.test(env.DAILY_CAP ?? '') ? Number(env.DAILY_CAP) : 0;
   const expires = Date.now() + LIFETIME, token = await sealLink(env, email, expires);
   const [who, link] = await Promise.all([person(env, email), linkHash(env, token)]);
@@ -200,7 +204,7 @@ export async function confirmLink(env, token) {
   const link = await openLink(env, token);
   if (!link) return 'used';
   if (!UUID.test(env.SEGMENT_ID ?? '') || !UUID.test(env.TOPIC_ID ?? '')) throw reject(503, 'configuration');
-  const { outcome, claim } = await store(env).claim(await person(env, link.email), await linkHash(env, token));
+  const { outcome, claim } = await store(env).claim(await person(env, link.email), await linkHash(env, token), env.CONTACTS_COUNTED);
   if (outcome !== 'claimed') return outcome;
   const stop = async (result) => { await store(env).release(claim); return result; };
   try {

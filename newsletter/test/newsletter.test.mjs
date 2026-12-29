@@ -131,7 +131,7 @@ async function studio({ signup = {}, keeper = {}, answer = () => undefined } = {
           if (url.searchParams.has('event')) { await worker.scheduled({ scheduledTime: ${NINE} }, env); return new Response('done'); }
           try { return new Response(await runWeekly(env)); } catch (error) { return new Response('error:' + error.reason); }
         } };` }, module('newsletter/keeper.mjs'), module('newsletter/weekly.mjs', (text) => text.replace('if (!(await ledger.begin(day)))', 'const began = await ledger.begin(day); globalThis.afterBegin?.(); if (!began)')),
-      module('newsletter/subscribers.mjs', (text) => text.replace('created = await resend(', "if (globalThis.hold) await fetch('https://hold.test/'); created = await resend(").replaceAll('this.env.CONTACTS_COUNTED', '(globalThis.counted?.storage ?? this.env.CONTACTS_COUNTED)').replaceAll(' env.CONTACTS_COUNTED', ' (globalThis.counted?.worker ?? env.CONTACTS_COUNTED)').replace('  purge(now) {', '  testDump() { return Object.fromEntries(["pending", "members", "facts", "daily"].map((name) => [name, this.sql.exec("SELECT * FROM " + name).toArray()])); }\n  purge(now) {')), ...shared] }
+      module('newsletter/subscribers.mjs', (text) => text.replace('created = await resend(', "if (globalThis.hold) await fetch('https://hold.test/'); created = await resend(").replaceAll('this.env.CONTACTS_COUNTED', '(globalThis.counted?.storage ?? this.env.CONTACTS_COUNTED)').replace(/(?<![.\w])env\.CONTACTS_COUNTED/g, '(globalThis.counted?.worker ?? env.CONTACTS_COUNTED)').replace('  purge(now) {', '  testDump() { return Object.fromEntries(["pending", "members", "facts", "daily"].map((name) => [name, this.sql.exec("SELECT * FROM " + name).toArray()])); }\n  purge(now) {')), ...shared] }
   ] }));
   const keeperFetch = async (path) => (await mf.getWorker('keeper')).fetch(`${SITE}${path}`);
   const setClock = async (time) => { state.now = time; await mf.dispatchFetch(`${SITE}/test-clock?at=${time}`); await keeperFetch(`/test-clock?at=${time}`); };
@@ -582,9 +582,12 @@ check('review 3: the private Worker is delivered paused', { keeper: { CONTACTS_C
 
 check('review 3: a pause works as soon as the Worker or its storage has it, and an old setting can’t come back', {}, async (s) => {
   await s.join('visitor@example.test');
-  const old = '2027-01-05T17:00Z 0', now = '2027-01-05T18:05Z 0';
+  const old = '2027-01-05T17:00Z 0', now = '2027-01-05T18:06Z 0';
   await s.later(5 * MINUTE);
-  for (const [worker, storage] of [['paused', old], [old, now], [now, old]]) {
+  await s.setCounted('paused', old);
+  assert.equal((await s.confirm(s.link())).status, 503);
+  await s.later(MINUTE);
+  for (const [worker, storage] of [[old, now], [now, old]]) {
     await s.setCounted(worker, storage);
     assert.equal((await s.confirm(s.link())).status, 503, `${worker} / ${storage}`);
   }
@@ -722,10 +725,6 @@ check('review 4: a pause only ends with a count made after it began', behind, as
     await s.setCounted(value);
     assert.equal((await s.confirm(s.link())).status, 503, value);
   }
-  // Storage that still has the pause for a few minutes doesn't make the new count invalid.
-  await s.setCounted('2027-01-05T18:10Z 949', 'paused');
-  await s.later(4 * MINUTE);
-  assert.equal((await s.confirm(s.link())).status, 503);
   await s.setCounted('2027-01-05T18:10Z 949');
   assert.equal((await s.confirm(s.link())).status, 200);
 });
@@ -789,6 +788,128 @@ for (const wait of [21, 60, 16 * 60, 3 * 24 * 3600]) for (const resumed of [fals
     assert.equal(s.state.used, 950);
     assert.equal(s.created().length, 1);
   });
+
+// ---- Review 5: every pause that is seen counts, whoever sees it
+
+const OLD = '2027-01-05T17:00Z 0', clockAt = (minutes) => `${new Date(START + minutes * MINUTE).toISOString().slice(0, 16)}Z`;
+// Tries everything that could lead to a new contact, and expects none.
+const closed = async (s, label) => {
+  const before = s.created().length;
+  const joined = (await s.join(`new-${s.state.calls.length}@example.test`)).status, confirmed = (await s.confirm(s.link('waiting@example.test'))).status;
+  assert.deepEqual({ joined, confirmed, requested: s.created().length - before }, { joined: 503, confirmed: 503, requested: 0 }, label);
+};
+const opened = async (s) => {
+  assert.equal((await s.join('fresh@example.test')).status, 200);
+  assert.equal((await s.confirm(s.link('waiting@example.test'))).status, 200);
+  assert.equal(s.created().at(-1).body.email, 'waiting@example.test');
+};
+
+for (const [who, worker, storage] of [['the Worker', 'paused', OLD], ['the storage', OLD, 'paused'], ['both', 'paused', 'paused']])
+  check(`review 5: a pause seen by ${who} is kept, so the older count can’t come back`, {}, async (s) => {
+    await s.join('waiting@example.test');
+    await s.setCounted(worker, storage);
+    assert.equal((await s.join('probe@example.test')).status, 503);
+    for (const value of [OLD, `${clockAt(0)} 0`]) { await s.setCounted(value); await closed(s, value); await s.later(60 * MINUTE); await closed(s, `${value}, an hour later`); }
+    await s.setCounted(`${clockAt(60)} 0`);
+    await opened(s);
+  });
+
+check('review 5: a pause after an automatic stop needs its own newer count', {}, async (s) => {
+  await s.join('waiting@example.test');
+  s.state.used = 1;
+  assert.equal((await s.join('probe@example.test')).status, 503, 'Resend shows more than expected');
+  await s.later(5 * MINUTE);
+  await s.setCounted('paused');
+  assert.equal((await s.join('probe@example.test')).status, 503);
+  await s.later(MINUTE);
+  for (const minute of [1, 4, 5]) { await s.setCounted(`${clockAt(minute)} 1`); await closed(s, `counted at minute ${minute}`); }
+  await s.setCounted(`${clockAt(6)} 1`);
+  await opened(s);
+});
+
+check('review 5: an automatic stop after a pause also needs its own newer count', {}, async (s) => {
+  await s.join('waiting@example.test');
+  await s.setCounted('paused');
+  await s.join('probe@example.test');
+  await s.later(5 * MINUTE);
+  s.state.used = 1;
+  await s.setCounted(`${clockAt(2)} 0`);
+  await closed(s, 'too few counted');
+  await s.setCounted(`${clockAt(3)} 1`);
+  await closed(s, 'counted before the stop');
+  await s.later(MINUTE);
+  await s.setCounted(`${clockAt(6)} 1`);
+  await opened(s);
+});
+
+check('review 5: the latest pause decides, also for a count that was never used', {}, async (s) => {
+  await s.join('waiting@example.test');
+  for (const minute of [0, 10, 20]) {
+    await s.setCounted('paused');
+    await s.join('probe@example.test');
+    // This count was made while paused, but another pause is seen before anyone uses it.
+    await s.later(5 * MINUTE);
+    await s.setCounted(`${clockAt(minute + 5)} 0`);
+    await s.later(5 * MINUTE);
+  }
+  await s.setCounted('paused', `${clockAt(25)} 0`);
+  await s.join('probe@example.test');
+  for (const minute of [5, 15, 25, 30]) { await s.setCounted(`${clockAt(minute)} 0`); await closed(s, `counted at minute ${minute}`); }
+  await s.later(MINUTE);
+  await s.setCounted(`${clockAt(31)} 0`);
+  await opened(s);
+});
+
+let down = false;
+check('review 5: a pause is kept when Resend’s number can’t be read', { answer: ({ path }) => path === '/usage' && down ? new Response(null, { status: 500 }) : undefined }, async (s) => {
+  await s.join('waiting@example.test');
+  down = true;
+  await s.setCounted('paused', OLD);
+  assert.equal((await s.join('probe@example.test')).status, 503);
+  down = false;
+  await s.setCounted(OLD);
+  await closed(s, 'the older count');
+});
+
+for (const [who, email] of [['an existing contact', 'known@example.test'], ['someone new', 'other@example.test']]) for (const [side, worker, storage] of [['Worker', 'paused', OLD], ['storage', OLD, 'paused']])
+  check(`review 5: a pause that only the ${side} sees while ${who} confirms is kept`, {}, async (s) => {
+    s.state.contacts.set('known@example.test', { unsubscribed: false, segments: [], topics: {} });
+    for (const name of ['waiting@example.test', email]) await s.join(name);
+    await s.setCounted(worker, storage);
+    assert.equal((await s.confirm(s.link(email))).status, email.startsWith('known') ? 200 : 503);
+    await s.setCounted(OLD);
+    await closed(s, 'the older count');
+  });
+
+for (const value of ['Paused', ' paused', 'pause', '', 'false', '0', '2026-02-30T17:00Z 0', '2027-01-05T19:00Z 0'])
+  check(`review 5: "${value}" pauses joining just like "paused"`, {}, async (s) => {
+    await s.join('waiting@example.test');
+    await s.setCounted(value, OLD);
+    assert.equal((await s.join('probe@example.test')).status, 503);
+    await s.setCounted(OLD);
+    await closed(s, 'the older count');
+    await s.later(MINUTE);
+    await s.setCounted(`${clockAt(1)} 0`);
+    await opened(s);
+  });
+
+check('review 5: resuming while one side still has the pause needs one more count, never fewer', {}, async (s) => {
+  await s.join('waiting@example.test');
+  await s.setCounted('paused');
+  await s.join('probe@example.test');
+  await s.later(5 * MINUTE);
+  await s.setCounted(`${clockAt(5)} 0`, 'paused');
+  await s.later(2 * MINUTE);
+  await closed(s, 'the storage still has the pause');
+  await s.setCounted(`${clockAt(5)} 0`);
+  await closed(s, 'the pause was seen after this count');
+  // Now neither side has a pause any more, so the next count works, also while it is being rolled out.
+  await s.later(MINUTE);
+  await s.setCounted(`${clockAt(8)} 0`, `${clockAt(5)} 0`);
+  await closed(s, 'the two sides differ');
+  await s.setCounted(`${clockAt(8)} 0`);
+  await opened(s);
+});
 
 // ---- Review finding 4 and weekly sending
 
