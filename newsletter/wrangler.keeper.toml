@@ -1,0 +1,27 @@
+# Private keeper Worker. NOT DEPLOYED. No routes, on purpose. Deploying needs Greg's approval.
+name = "bss-newsletter-keeper"
+main = "keeper.mjs"
+compatibility_date = "2026-09-29"
+workers_dev = false
+preview_urls = false
+routes = []
+[vars]
+# Off switch: set to "false" in Cloudflare to stop all automatic sending.
+SEND_ENABLED = "false"
+# SEGMENT_ID is added once the Resend segment exists.
+[observability]
+enabled = false
+[triggers]
+# Cron runs in UTC. The Worker acts only when it is 9 AM on Thursday in Austin, so both
+# hours are listed for daylight saving. The extra minutes retry a failure before sending.
+crons = ["0,20,40 14,15 * * THU"]
+[[durable_objects.bindings]]
+name = "LEDGER"
+class_name = "SendLedger"
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["SendLedger"]
+[[services]]
+binding = "SITE"
+service = "big-sox-studios"
+# Secret, pasted into Cloudflare by Greg: RESEND_FULL_KEY
