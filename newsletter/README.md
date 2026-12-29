@@ -61,7 +61,7 @@ or the finished email would be refused on Thursday.
 
 - **Merge by 8:30 AM Central on Thursday**, so the site is live before the last lock at 8:40. An
   issue merged later is never sent by itself: give it the next Thursday's date.
-- Saving straight to `main`, as the site editor does, is not approval. The issue won't be sent.
+- Saving straight to `main` is not approval. The issue must come in through a merged pull request.
 - The archive page is public as soon as the issue is merged, so a few days before the email.
 - To stop an issue, remove its file before 9 AM, or set `SEND_ENABLED` to `"false"`.
 - Use only facts that are already fine to share publicly.
