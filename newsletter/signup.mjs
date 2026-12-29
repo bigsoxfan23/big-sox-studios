@@ -1,84 +1,29 @@
-// Public Worker: the sign-up form and the confirm button. It holds a Resend key that
-// can only send, limited to the newsletter domain. It cannot read or change the list.
-import { DurableObject } from 'cloudflare:workers';
+// Public Worker: the sign-up form and the confirm button. It checks visitors and passes
+// their request to the private Worker. It holds no Resend key and cannot make or read a link.
 import { hmac, readBody, requireThat, sameSite, secret } from '../membership/common.mjs';
-import { confirmationContent } from '../src/lib/newsletter-email.mjs';
-import { DAY, FROM, REPLY_TO, SITE, reject, resend, validEmail } from './shared.mjs';
+import { SITE, reject, validEmail } from './shared.mjs';
 
-const LIFETIME = 2 * DAY;
-const RESEND_WAIT = 10 * 60000;
-const SENDS_PER_ADDRESS = 3;
-const CHECK_INBOX = 'Almost there. Check your inbox and press the button in our email to confirm. If it isn’t there in a few minutes, look in spam.';
 const HEADERS = { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer', 'Content-Security-Policy': "default-src 'none'; frame-ancestors 'none'" };
-const text = new TextEncoder();
-const encode = (bytes) => btoa(String.fromCharCode(...bytes)).replaceAll('+', '-').replaceAll('/', '_').replace(/=+$/, '');
-const decode = (value) => Uint8Array.from(atob(value.replaceAll('-', '+').replaceAll('_', '/')), (c) => c.charCodeAt(0));
+const BROKEN = 'Something on our side isn’t working. Please try again in a few minutes.';
+const LIMITED = { 429: 'Too many attempts. Please wait a minute and try again.', 503: BROKEN };
+// What the private Worker answers, and what the visitor sees. A sign-up gets the same answer
+// for new, repeated and existing addresses, so nobody can test who is on the list.
+const REQUESTED = {
+  sent: [200, 'Almost there. Check your inbox and press the button in our email to confirm. If it isn’t there in a few minutes, look in spam.'],
+  full: [503, 'Sign-ups are taking a short break. Please try again tomorrow.']
+};
+const CONFIRMED = {
+  added: [200, 'You’re in. The next issue of The Sock Drawer will find you.'],
+  used: [400, 'This link has expired or was already used. If you confirmed before, you’re all set. If not, please sign up again.'],
+  busy: [409, 'We’re still working on this one. Give it two minutes, then press the button again.'],
+  full: [503, 'The drawer is full right now. Your link still works for 48 hours after we sent it, so please try again later.'],
+  left: [409, 'You unsubscribed from all our email before, so we haven’t added you. To come back, write to support@bigsoxstudios.com.']
+};
 
-async function linkKey(env) {
-  const base = await crypto.subtle.importKey('raw', text.encode(secret(env.NEWSLETTER_KEY)), 'HKDF', false, ['deriveKey']);
-  return crypto.subtle.deriveKey({ name: 'HKDF', hash: 'SHA-256', salt: new Uint8Array(), info: text.encode('newsletter-confirm-link-v1') },
-    base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
-}
-// The address travels encrypted inside the link, so it is never stored here.
-export async function sealLink(env, email, expires) {
-  const iv = crypto.getRandomValues(new Uint8Array(12));
-  const sealed = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await linkKey(env), text.encode(JSON.stringify({ email, expires }))));
-  return `${encode(iv)}.${encode(sealed)}`;
-}
-export async function openLink(env, token) {
-  if (typeof token !== 'string' || !/^[\w-]{16}\.[\w-]{40,700}$/.test(token)) throw reject(400, 'link');
-  const key = await linkKey(env);
-  try {
-    const [iv, sealed] = token.split('.').map(decode);
-    return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, key, sealed)));
-  } catch { throw reject(400, 'link'); }
-}
-
-// Holds fingerprints and counts only. One object, so the daily cap is exact.
-export class SignupStore extends DurableObject {
-  constructor(ctx, env) {
-    super(ctx, env);
-    this.sql = ctx.storage.sql;
-    this.sql.exec('CREATE TABLE IF NOT EXISTS pending (person TEXT PRIMARY KEY, link TEXT NOT NULL, sends INTEGER NOT NULL, last_send INTEGER NOT NULL, expires INTEGER NOT NULL)');
-    this.sql.exec('CREATE TABLE IF NOT EXISTS daily (day INTEGER PRIMARY KEY, sends INTEGER NOT NULL)');
-  }
-  purge(now) {
-    this.sql.exec('DELETE FROM pending WHERE expires <= ?', now);
-    this.sql.exec('DELETE FROM daily WHERE day < ?', Math.floor(now / DAY) - 1);
-  }
-  async reserve({ person, link, expires, now, cap }) {
-    this.purge(now);
-    const day = Math.floor(now / DAY);
-    const row = this.sql.exec('SELECT sends, last_send FROM pending WHERE person = ?', person).toArray()[0];
-    if (row && (row.sends >= SENDS_PER_ADDRESS || now - row.last_send < RESEND_WAIT)) return 'recent';
-    const used = this.sql.exec('SELECT sends FROM daily WHERE day = ?', day).toArray()[0]?.sends ?? 0;
-    if (used >= cap) return 'full';
-    this.sql.exec('INSERT INTO daily (day, sends) VALUES (?, 1) ON CONFLICT (day) DO UPDATE SET sends = sends + 1', day);
-    this.sql.exec(`INSERT INTO pending (person, link, sends, last_send, expires) VALUES (?, ?, 1, ?, ?)
-      ON CONFLICT (person) DO UPDATE SET link = excluded.link, sends = sends + 1, last_send = excluded.last_send, expires = excluded.expires`, person, link, now, expires);
-    if (await this.ctx.storage.getAlarm() === null) await this.ctx.storage.setAlarm(expires);
-    return 'send';
-  }
-  // A failed send may be tried again at once. It still counts toward both limits.
-  sendFailed(person) { this.sql.exec('UPDATE pending SET last_send = 0 WHERE person = ?', person); }
-  isCurrent(person, link, now) {
-    return this.sql.exec('SELECT 1 FROM pending WHERE person = ? AND link = ? AND expires > ?', person, link, now).toArray().length === 1;
-  }
-  finish(person, link) { this.sql.exec('DELETE FROM pending WHERE person = ? AND link = ?', person, link); }
-  async alarm() {
-    this.purge(Date.now());
-    const next = this.sql.exec('SELECT MIN(expires) AS next FROM pending').one().next;
-    if (next !== null) await this.ctx.storage.setAlarm(next);
-  }
-}
-
-export const confirmationEmail = (email, token) => ({ from: FROM, to: [email], reply_to: REPLY_TO, ...confirmationContent(`${SITE}/newsletter/confirm/#${token}`) });
-
-const LIMITED = { 429: 'Too many attempts. Please wait a minute and try again.', 503: 'Something on our side isn’t working. Please try again later.' };
-export function createSignup({ fetcher = fetch, now = () => Date.now(), log = (step) => console.error('newsletter_signup', step) } = {}) {
+export function createSignup({ fetcher = fetch, log = (step) => console.error('newsletter_signup', step) } = {}) {
   async function limit(env, kind, value) {
     requireThat(typeof env.LIMITER?.limit === 'function', 503);
-    requireThat((await env.LIMITER.limit({ key: await hmac(env.NEWSLETTER_KEY, `${kind}:${value}`) })).success === true, 429);
+    requireThat((await env.LIMITER.limit({ key: await hmac(env.RATE_KEY, `${kind}:${value}`) })).success === true, 429);
   }
   async function human(env, token) {
     requireThat(typeof token === 'string' && /^[\w.-]{1,2048}$/.test(token));
@@ -91,41 +36,18 @@ export function createSignup({ fetcher = fetch, now = () => Date.now(), log = (s
       if (response.status !== 200) throw new Error('status');
       verdict = JSON.parse(await readBody(response, 16384));
     } catch { throw reject(503, 'siteverify'); }
-    const age = now() - Date.parse(verdict?.challenge_ts);
+    const age = Date.now() - Date.parse(verdict?.challenge_ts);
     requireThat(verdict?.success === true && verdict.hostname === new URL(SITE).hostname && verdict.action === 'newsletter_signup' && age >= -30000 && age < 300000);
   }
-  const fingerprint = (env, email) => hmac(env.NEWSLETTER_KEY, `person:${email}`);
-  const store = (env) => env.STORE.get(env.STORE.idFromName('signups'));
-
   async function subscribe(env, data) {
     const email = typeof data.email === 'string' ? data.email.trim().toLowerCase() : '';
-    if (!validEmail(email)) throw Object.assign(reject(400, 'email'), { say: 'That email address doesn’t look right. Please check it.' });
+    if (!validEmail(email)) return [400, 'That email address doesn’t look right. Please check it.'];
     await human(env, data.token);
     await limit(env, 'email', email);
-    const cap = /^(?:[1-9]|[1-7]\d|80)$/.test(env.DAILY_CAP ?? '') ? Number(env.DAILY_CAP) : 0;
-    const paused = 'Sign-ups are taking a short break. Please try again tomorrow.';
-    if (!cap || !(await env.KEEPER.hasRoom())) throw Object.assign(reject(503, 'paused'), { say: paused });
-    const time = now(), person = await fingerprint(env, email);
-    const token = await sealLink(env, email, time + LIFETIME), link = await hmac(env.NEWSLETTER_KEY, `link:${token}`);
-    const outcome = await store(env).reserve({ person, link, expires: time + LIFETIME, now: time, cap });
-    if (outcome === 'full') throw Object.assign(reject(503, 'daily_cap'), { say: paused });
-    if (outcome === 'send') {
-      try { await resend(env, 'RESEND_SEND_KEY', 'POST', '/emails', confirmationEmail(email, token), { fetcher, headers: { 'Idempotency-Key': `newsletter-confirm-${link}` } }); }
-      catch (error) { await store(env).sendFailed(person); throw error; }
-    }
-    // The same answer for new, repeated and existing addresses, so nobody can test who is on the list.
-    return CHECK_INBOX;
+    return REQUESTED[await env.KEEPER.request(email)] ?? [503, BROKEN];
   }
   async function confirm(env, data) {
-    const used = 'This link has expired or was already used. If you confirmed before, you’re all set. If not, please sign up again.';
-    let link;
-    try { link = await openLink(env, data.token); } catch (error) { throw error.status === 400 ? Object.assign(error, { say: used }) : error; }
-    const person = await fingerprint(env, link.email), hash = await hmac(env.NEWSLETTER_KEY, `link:${data.token}`), time = now();
-    if (!validEmail(link.email) || !(link.expires > time) || !(await store(env).isCurrent(person, hash, time))) throw Object.assign(reject(400, 'link'), { say: used });
-    // The link is used up only after the subscriber is really added, so a failure can be retried.
-    if (await env.KEEPER.add(link.email) !== 'added') throw reject(503, 'keeper');
-    await store(env).finish(person, hash);
-    return 'You’re in. The next issue of The Sock Drawer will find you.';
+    return typeof data.token === 'string' ? CONFIRMED[await env.KEEPER.confirm(data.token)] ?? [503, BROKEN] : CONFIRMED.used;
   }
   const actions = { '/api/newsletter/subscribe': subscribe, '/api/newsletter/confirm': confirm };
   return {
@@ -145,12 +67,12 @@ export function createSignup({ fetcher = fetch, now = () => Date.now(), log = (s
         let data;
         try { data = JSON.parse(await readBody(request, 4096)); } catch (error) { throw error.status ? error : reject(400, 'body'); }
         requireThat(data && typeof data === 'object' && !Array.isArray(data));
-        return respond(200, await action(env, data));
+        return respond(...await action(env, data));
       } catch (error) {
         const status = [400, 403, 413, 415, 429, 503].includes(error.status) ? error.status : 503;
         // Only fixed words are logged. Never an address, a link or an error message.
         if (status === 503) { try { log(error.reason ?? 'internal'); } catch { /* Logging cannot change the answer. */ } }
-        return respond(status, error.say ?? LIMITED[status] ?? 'That didn’t work. Refresh the page and try again.', status === 429 ? { 'Retry-After': '60' } : {});
+        return respond(status, LIMITED[status] ?? 'That didn’t work. Refresh the page and try again.', status === 429 ? { 'Retry-After': '60' } : {});
       }
     }
   };

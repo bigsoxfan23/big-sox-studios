@@ -15,7 +15,7 @@ const { issue } = Astro.props;
     {issue.picture && <img src={issue.picture.src} alt={issue.picture.alt} />}
     {issue.story.map((text) => <p>{text}</p>)}
     <a class="action" href={issue.button.href}>{issue.button.label}</a>
-    {issue.socks.length > 0 && <section aria-labelledby="socks"><h2 id="socks">Loose socks</h2>{issue.socks.map(({ lead, text }) => <p><strong>{lead}</strong> {text}</p>)}</section>}
+    {issue.socks && issue.socks.length > 0 && <section aria-labelledby="socks"><h2 id="socks">Loose socks</h2>{issue.socks.map(({ lead, text }) => <p><strong>{lead}</strong> {text}</p>)}</section>}
     <p class="back"><a href="/newsletter/">All issues of The Sock Drawer</a></p>
   </article>
 </BaseLayout>

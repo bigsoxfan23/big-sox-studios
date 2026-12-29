@@ -25,11 +25,11 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
       button.disabled = true;
       result.textContent = 'One moment…';
       try {
-        const response = await fetch('/api/newsletter/confirm', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, signal: AbortSignal.timeout(45000), body: JSON.stringify({ token }) });
+        const response = await fetch('/api/newsletter/confirm', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, signal: AbortSignal.timeout(90000), body: JSON.stringify({ token }) });
         const { message } = await response.json();
         if (typeof message !== 'string') throw new Error('response');
         result.textContent = message;
-        if (response.status === 429 || response.status === 503) button.disabled = false;
+        if ([409, 429, 503].includes(response.status)) button.disabled = false;
       } catch {
         result.textContent = 'We couldn’t reach the sign-up service. Please try again.';
         button.disabled = false;

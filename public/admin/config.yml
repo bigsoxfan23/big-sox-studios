@@ -223,13 +223,13 @@ collections:
     folder: src/content/newsletter
     create: true
     delete: false
-    extension: md
-    format: frontmatter
+    extension: json
+    format: json
     identifier_field: title
     slug: "{{fields.sendOn}}-{{slug}}"
     fields:
       - { label: Issue Number, name: number, widget: number, value_type: int, min: 1 }
-      - { label: Sending Day, name: sendOn, widget: datetime, time_format: false, hint: "Must be a Thursday. Once merged, the issue is emailed at 9:00 AM Central that day." }
+      - { label: Sending Day, name: sendOn, widget: datetime, time_format: false, format: YYYY-MM-DD, hint: "Must be a Thursday. Once merged, the issue is emailed at 9:00 AM Central that day." }
       - { label: Headline, name: title, widget: string, hint: "Also the email's subject line. 90 characters at most." }
       - { label: Preview, name: summary, widget: text, hint: "Shown next to the subject in an inbox, and in the archive." }
       - label: Picture

@@ -7,22 +7,14 @@ preview_urls = false
 routes = [{ pattern = "bigsoxstudios.com/api/newsletter/*", zone_name = "bigsoxstudios.com" }]
 [vars]
 SIGNUPS_OPEN = "false"
-DAILY_CAP = "50"
 [observability]
 enabled = false
 [[ratelimits]]
 name = "LIMITER"
 namespace_id = "240001"
 simple = { limit = 6, period = 60 }
-[[durable_objects.bindings]]
-name = "STORE"
-class_name = "SignupStore"
-[[migrations]]
-tag = "v1"
-new_sqlite_classes = ["SignupStore"]
 [[services]]
 binding = "KEEPER"
 service = "bss-newsletter-keeper"
 entrypoint = "Subscribers"
-# Secrets, pasted into Cloudflare by Greg: NEWSLETTER_KEY, TURNSTILE_SECRET_KEY,
-# RESEND_SEND_KEY (sending access only, limited to news.bigsoxstudios.com)
+# Secrets, pasted into Cloudflare by Greg: RATE_KEY, TURNSTILE_SECRET_KEY. No Resend key, ever.

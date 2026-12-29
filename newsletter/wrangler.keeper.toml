@@ -8,20 +8,26 @@ routes = []
 [vars]
 # Off switch: set to "false" in Cloudflare to stop all automatic sending.
 SEND_ENABLED = "false"
-# SEGMENT_ID is added once the Resend segment exists.
+DAILY_CAP = "50"
+# SEGMENT_ID and TOPIC_ID are added once they exist in Resend. The topic must be created
+# with "opt_out" as its default, so nobody gets the newsletter without confirming.
 [observability]
 enabled = false
 [triggers]
-# Cron runs in UTC. The Worker acts only when it is 9 AM on Thursday in Austin, so both
-# hours are listed for daylight saving. The extra minutes retry a failure before sending.
-crons = ["0,20,40 14,15 * * THU"]
+# Cron runs in UTC. The Worker goes by the real time in Austin: it locks the approved issue
+# from 8 AM and sends it from 9 AM on Thursday. Three hours are listed for daylight saving.
+crons = ["0,20,40 13-15 * * THU"]
+[[durable_objects.bindings]]
+name = "STORE"
+class_name = "SignupStore"
 [[durable_objects.bindings]]
 name = "LEDGER"
 class_name = "SendLedger"
 [[migrations]]
 tag = "v1"
-new_sqlite_classes = ["SendLedger"]
+new_sqlite_classes = ["SignupStore", "SendLedger"]
 [[services]]
 binding = "SITE"
 service = "big-sox-studios"
-# Secret, pasted into Cloudflare by Greg: RESEND_FULL_KEY
+# Secrets, pasted into Cloudflare by Greg: RESEND_FULL_KEY, LINK_KEY.
+# Optional: GITHUB_READ_TOKEN, only if GitHub limits anonymous reads of the public repository.

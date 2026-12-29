@@ -23,14 +23,14 @@ const leave = `You signed up for The Sock Drawer at bigsoxstudios.com. ${link(UN
 const leaveText = `You signed up for The Sock Drawer at bigsoxstudios.com.\nUnsubscribe any time: ${UNSUBSCRIBE}`;
 
 /** @param {any} issue */
-export function issueEmail({ id, number, sendOn, title, summary, story, picture: image, button: action, socks }) {
+export function issueEmail({ id, number, title, summary, story, picture: image, button: action, socks = [] }) {
   const online = `${SITE}/newsletter/${id}/`;
   const rows = row('padding:0 24px', heading(title)) +
     (image ? row('padding:0 24px', picture(image.src, image.alt, 552, 'width:100%;max-width:552px;height:auto;border-radius:14px')) : '') +
     row('padding:20px 24px 28px', story.map(paragraph).join('') + button(action)) +
     (socks.length ? row('padding:26px 24px 24px;background:#ffffff', `<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td><h2 style="margin:0;${SERIF}font-size:27px;color:${INK}">Loose socks</h2></td><td align="right" width="74">${picture('/newsletter/wave.png', '', 74)}</td></tr></table>${socks.map(({ lead, text }) => `<p style="margin:14px 0 0;${SANS}font-size:16px;line-height:1.5;color:${INK}"><strong>${escape(lead)}</strong> ${escape(text)}</p>`).join('')}`) : '');
   return {
-    id, sendOn, subject: title,
+    id, subject: title,
     html: layout({ title, preview: summary, kicker: `The Sock Drawer, issue ${number}`, rows, footer: small(link(online, 'Read this issue on the site')) + small(leave) }),
     text: [`THE SOCK DRAWER, ISSUE ${number}`, title, ...story, `${action.label}: ${action.href}`, ...(socks.length ? ['LOOSE SOCKS', ...socks.map(({ lead, text }) => `- ${lead} ${text}`)] : []), `Read this issue on the site: ${online}`, leaveText].join('\n\n')
   };
@@ -52,6 +52,13 @@ export function confirmationContent(href) {
     html: layout({ title, preview: 'Press the button to confirm your email address.', kicker: 'The Sock Drawer', rows: row('padding:0 24px 12px', heading(title) + paragraph(why) + button({ label: 'Open the drawer', href })), footer: small(ignore) }),
     text: `${why}\n\nConfirm here:\n${href}\n\n${ignore}`
   };
+}
+
+// A fingerprint of the exact email. The site and the private Worker must arrive at the same one.
+/** @param {any} email */
+export async function emailDigest({ id, subject, html, text }) {
+  const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify([id, subject, html, text])));
+  return [...new Uint8Array(hash)].map((byte) => byte.toString(16).padStart(2, '0')).join('');
 }
 
 // The last check before anything is sent. The site build runs it too, so an issue that
