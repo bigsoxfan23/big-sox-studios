@@ -1,6 +1,67 @@
 ---
+import BaseLayout from '../layouts/BaseLayout.astro';
 import PlaceholderPage from '../components/PlaceholderPage.astro';
 import newsletter from '../data/newsletter.json';
 import seo from '../data/seo.json';
+import { getIssues, longDate } from '../lib/newsletter';
+// The form appears only in a build that has the newsletter's own security-check key.
+const sitekey = import.meta.env.PUBLIC_NEWSLETTER_TURNSTILE_SITE_KEY || '';
+const issues = await getIssues();
+const open = /^[A-Za-z0-9_-]{10,100}$/.test(sitekey) && !/^(?:REPLACE|PLACEHOLDER)/i.test(sitekey);
 ---
-<PlaceholderPage title={newsletter.title} description={newsletter.description} placeholder={newsletter.placeholder} metaTitle={seo.newsletter.title} metaDescription={seo.newsletter.description} />
+{!open ? <PlaceholderPage title={newsletter.title} description={newsletter.description} placeholder={newsletter.placeholder} metaTitle={seo.newsletter.title} metaDescription={seo.newsletter.description} /> :
+<BaseLayout title="The Sock Drawer" description="A short, funny weekly email from Big Sox Studios.">
+  <section class="container drawer" aria-labelledby="drawer-title">
+    <p class="eyebrow">Big Sox Studios newsletter</p>
+    <h1 id="drawer-title">The Sock Drawer</h1>
+    <p class="lede">What happened at the studio this week, told less seriously than it deserves. About once a week, one page at most.</p>
+    <form id="newsletter-form" method="post" action="/api/newsletter/subscribe">
+      <label for="newsletter-email">Email address</label>
+      <input id="newsletter-email" name="email" type="email" autocomplete="email" maxlength="254" aria-describedby="newsletter-privacy" required />
+      <div class="cf-turnstile" data-sitekey={sitekey} data-action="newsletter_signup" data-size="flexible"></div>
+      <button class="button" type="submit">Get The Sock Drawer</button>
+      <p id="newsletter-result" role="status" aria-live="polite" tabindex="-1"></p>
+      <noscript><p>Signing up needs JavaScript for the security check.</p></noscript>
+      <p id="newsletter-privacy" class="hint">We’ll email you a link to confirm. If you do, Resend, the service that sends our email, keeps your address so issues can reach you. If you don’t, you’re not added to the list, but Resend’s delivery log keeps the address for a limited time. We don’t track opens or clicks, and every issue has an unsubscribe link. To have your address removed completely, email <a href="mailto:support@bigsoxstudios.com">support@bigsoxstudios.com</a>. Cloudflare Turnstile provides the security check.</p>
+    </form>
+    {issues.length > 0 && <section class="past" aria-labelledby="past-title"><h2 id="past-title">From the drawer</h2><ul>{issues.map(({ id, number, title, summary, sendOn }) => <li><a href={`/newsletter/${id}/`}>{title}</a><p>{summary}</p><p class="when">Issue {number}, <time datetime={sendOn}>{longDate(sendOn)}</time></p></li>)}</ul></section>}
+  </section>
+  <script is:inline src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+</BaseLayout>}
+<script>
+  const form = document.querySelector<HTMLFormElement>('#newsletter-form');
+  const button = form?.querySelector('button');
+  const result = document.querySelector<HTMLElement>('#newsletter-result');
+  form?.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    if (!button || !result || button.disabled) return;
+    const data = new FormData(form);
+    const token = data.get('cf-turnstile-response');
+    if (!token) { result.textContent = 'Please finish the security check first.'; result.focus(); return; }
+    button.disabled = true;
+    result.textContent = 'One moment…';
+    try {
+      const response = await fetch('/api/newsletter/subscribe', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, signal: AbortSignal.timeout(30000), body: JSON.stringify({ email: data.get('email'), token }) });
+      const { message } = await response.json();
+      if (typeof message !== 'string') throw new Error('response');
+      result.textContent = message;
+      if (response.ok) form.reset();
+    } catch {
+      result.textContent = 'We couldn’t reach the sign-up service. Please try again in a few minutes.';
+    }
+    button.disabled = false;
+    Reflect.get(window, 'turnstile')?.reset();
+    result.focus();
+  });
+</script>
+<style>
+  .drawer{padding-block:3rem 6rem;max-width:46rem}
+  form{margin-top:2rem;background:var(--surface-strong);border:1px solid var(--border);border-radius:1.5rem;padding:clamp(1.1rem,4vw,2.25rem)}
+  label{display:block;font-weight:800;margin-bottom:.6rem}
+  input{width:100%;box-sizing:border-box;font:inherit;color:var(--text);background:var(--bg);border:1px solid var(--muted);border-radius:.6rem;padding:.85rem;margin-bottom:1.2rem}
+  input:focus-visible,button:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+  button{width:100%;margin-top:1.2rem;border:0;border-radius:999px;background:var(--text);color:var(--bg);padding:1rem 1.6rem;min-height:48px;font:inherit;font-weight:850;cursor:pointer}
+  button:disabled{opacity:.65;cursor:default}
+  .past{margin-top:3.5rem}.past h2{font-size:clamp(2rem,6vw,2.8rem);margin:0 0 .5rem}.past ul{list-style:none;margin:0;padding:0}.past li{padding-block:1.4rem;border-top:1px solid var(--border)}.past a{font-family:var(--font-display);font-size:1.45rem;font-weight:700;line-height:1.2;text-underline-offset:.2em}.past p{margin:.5rem 0 0;color:var(--muted);line-height:1.6}.past .when{font-size:.88rem}
+  .hint{font-size:.88rem;line-height:1.65;color:var(--muted);margin:1rem 0 0;overflow-wrap:anywhere}
+</style>

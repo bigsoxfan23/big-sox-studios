@@ -1,0 +1,47 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+---
+<BaseLayout title="Confirm your email" description="Confirm your email address for The Sock Drawer.">
+  <section class="container confirm" aria-labelledby="confirm-title">
+    <p class="eyebrow">The Sock Drawer</p>
+    <h1 id="confirm-title">One last step.</h1>
+    <p class="lede">Press the button to start getting The Sock Drawer.</p>
+    <button id="confirm-button" class="button" type="button" disabled>Confirm my email</button>
+    <p id="confirm-result" role="status" aria-live="polite" tabindex="-1"></p>
+    <noscript><p>Confirming needs JavaScript.</p></noscript>
+  </section>
+</BaseLayout>
+<script>
+  // The link's code sits after the "#", so browsers never send it to a server or a log.
+  // A person has to press the button: email scanners that open links can't confirm for them.
+  const token = location.hash.slice(1);
+  history.replaceState(null, '', location.pathname);
+  const button = document.querySelector<HTMLButtonElement>('#confirm-button');
+  const result = document.querySelector<HTMLElement>('#confirm-result');
+  if (button && result) {
+    if (token) button.disabled = false;
+    else result.textContent = 'Open this page from the button in your confirmation email.';
+    button.addEventListener('click', async () => {
+      button.disabled = true;
+      result.textContent = 'One moment…';
+      try {
+        const response = await fetch('/api/newsletter/confirm', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, signal: AbortSignal.timeout(90000), body: JSON.stringify({ token }) });
+        const { message } = await response.json();
+        if (typeof message !== 'string') throw new Error('response');
+        result.textContent = message;
+        if ([409, 429, 503].includes(response.status)) button.disabled = false;
+      } catch {
+        result.textContent = 'We couldn’t reach the sign-up service. Please try again.';
+        button.disabled = false;
+      }
+      result.focus();
+    });
+  }
+</script>
+<style>
+  .confirm{padding-block:3rem 6rem;max-width:46rem}
+  #confirm-result{line-height:1.6}
+  button{margin-top:1.5rem;border:0;border-radius:999px;background:var(--text);color:var(--bg);padding:1rem 1.6rem;min-height:48px;font:inherit;font-weight:850;cursor:pointer}
+  button:disabled{opacity:.65;cursor:default}
+  button:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+</style>

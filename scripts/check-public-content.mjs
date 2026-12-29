@@ -22,7 +22,7 @@ import { isIP } from 'node:net';
 import { resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const PUBLIC_EMAILS = new Set(['support@bigsoxstudios.com']);
+const PUBLIC_EMAILS = new Set(['support@bigsoxstudios.com', 'newsletter@news.bigsoxstudios.com']);
 // Identities that may appear as a commit author or in a "Co-authored-by" line.
 const COMMIT_EMAILS = /^(?:noreply@(?:github|anthropic)\.com|(?:\d+\+)?[\w-]+(?:\[bot\])?@users\.noreply\.github\.com)$/i;
 
@@ -162,7 +162,7 @@ export function findPrivateDetails(text, terms = [], rules = RULES) {
 //   config  the named build files that must hold IDs: the same, but data credential rules
 //   sample  other files in the code folders (CSV, YAML, JSON, email): reserved examples only
 //   content everything else: no exceptions
-const CODE_FOLDER = /^(?:tests|scripts|acceptance|mail-desk|members-portal-(?:staging|production)|membership|membership-notify|owner-canary|owner-launchpad|portal)\/|^src\/(?:components|layouts|lib|pages|styles)\/|^public\/admin\//;
+const CODE_FOLDER = /^(?:tests|scripts|acceptance|mail-desk|members-portal-(?:staging|production)|membership|membership-notify|newsletter|owner-canary|owner-launchpad|portal)\/|^src\/(?:components|layouts|lib|pages|styles)\/|^public\/admin\//;
 const CONFIG = /^(?:.*\/)?wrangler[\w.-]*\.toml$|^(?:.*\/)?(?:package|package-lock|tsconfig)\.json$|^\.github\/workflows\/[^/]+\.yml$|^owner-canary\/tests\/baseline(?:-approved)?\.json$/;
 const SOURCE = /\.(?:mjs|js|ts|astro|css|sql|html)$/i;
 const DATA = /\.(?:csv|tsv|ya?ml|json|toml|ini|conf|cfg|properties|xml|sh)$|(?:^|\/)\.(?:env|dev\.vars)[^/]*$/i;

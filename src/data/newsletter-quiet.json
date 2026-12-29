@@ -1,0 +1,8 @@
+{
+  "notes": [
+    { "id": "quiet-paperwork", "title": "Nothing happened. We have paperwork to prove it.", "story": ["No launches this week. No announcements. The most exciting thing in the drawer was the drawer.", "We’ll be back when there’s something worth unfolding."] },
+    { "id": "quiet-still-socks", "title": "This week in socks: still socks.", "story": ["Nothing new to report. The drawer remains a drawer."] },
+    { "id": "quiet-lint", "title": "We looked for news. We found lint.", "story": ["The lint has been filed. The search for news continues."] },
+    { "id": "quiet-folding", "title": "The drawer is closed for folding.", "story": ["Nothing to announce this week. Everything is just slightly neater."] }
+  ]
+}

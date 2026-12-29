@@ -218,28 +218,41 @@ collections:
       - { label: Case Study, name: body, widget: markdown, hint: "Keep the established sections: The idea, What it does, Why it matters, What I learned." }
 
   - name: newsletter_archive
-    label: Newsletter Archive
-    label_singular: Newsletter Entry
+    label: The Sock Drawer
+    label_singular: Newsletter Issue
     folder: src/content/newsletter
     create: true
     delete: false
-    extension: md
-    format: frontmatter
+    extension: json
+    format: json
     identifier_field: title
+    slug: "{{fields.sendOn}}-{{slug}}"
     fields:
-      - { label: Title, name: title, widget: string }
-      - { label: URL Slug, name: slug, widget: string }
-      - { label: Summary, name: summary, widget: text }
-      - { label: Published Date, name: publishedDate, widget: datetime, time_format: false }
-      - label: Cover Image
-        name: cover
+      - { label: Issue Number, name: number, widget: number, value_type: int, min: 1 }
+      - { label: Sending Day, name: sendOn, widget: datetime, time_format: false, format: YYYY-MM-DD, hint: "Must be a Thursday. Once merged, the issue is emailed at 9:00 AM Central that day." }
+      - { label: Headline, name: title, widget: string, hint: "Also the email's subject line. 90 characters at most." }
+      - { label: Preview, name: summary, widget: text, hint: "Shown next to the subject in an inbox, and in the archive." }
+      - label: Picture
+        name: picture
         widget: object
         required: false
         fields:
-          - { label: Image, name: src, widget: image }
+          - { label: Image, name: src, widget: image, hint: "PNG or JPG, 300 KB at most." }
           - { label: Alt Text, name: alt, widget: string }
-      - { label: Tags, name: tags, widget: list, required: false }
-      - { label: Content, name: body, widget: markdown }
+      - { label: Story Paragraphs, name: story, widget: list, field: { label: Paragraph, name: text, widget: text } }
+      - label: Button
+        name: button
+        widget: object
+        fields:
+          - { label: Label, name: label, widget: string }
+          - { label: Link, name: href, widget: string, hint: "Starts with https://" }
+      - label: Loose Socks
+        name: socks
+        widget: list
+        required: false
+        fields:
+          - { label: Bold Opening, name: lead, widget: string }
+          - { label: Text, name: text, widget: text }
 
 # Austin Favorites is intentionally not exposed yet. Its existing Astro content
 # collection remains ready for a later batch without building that feature here.

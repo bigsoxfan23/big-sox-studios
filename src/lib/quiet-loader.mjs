@@ -20,7 +20,7 @@ export function quietGlob({ label, schema, check, ...options }) {
       const folder = fileURLToPath(new URL(`${options.base}/`, context.config.root));
       await check?.(folder);
       const files = (await readdir(folder, { recursive: true, withFileTypes: true }))
-        .filter((item) => !item.isDirectory() && /\.mdx?$/.test(item.name))
+        .filter((item) => !item.isDirectory() && /\.(?:mdx?|json)$/.test(item.name))
         .map((item) => `${item.parentPath}/${item.name}`)
         .sort((a, b) => (relative(folder, a) < relative(folder, b) ? -1 : 1));
       const problems = [];
@@ -32,7 +32,7 @@ export function quietGlob({ label, schema, check, ...options }) {
         try {
           ({ data } = await type.getEntryInfo({ contents: await readFile(file, 'utf8'), fileUrl: pathToFileURL(file) }));
         } catch {
-          problems.push(`${where}: the frontmatter is not valid YAML`);
+          problems.push(`${where}: the file is not valid YAML or JSON`);
           continue;
         }
         const fields = (schema.safeParse(data).error?.issues ?? [])
