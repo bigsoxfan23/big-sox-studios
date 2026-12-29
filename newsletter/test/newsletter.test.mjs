@@ -13,32 +13,53 @@ const SEGMENT = '11111111-1111-4111-8111-111111111111', DRAFT = '22222222-2222-4
 const SITE = 'https://bigsoxstudios.com', REPO = 'bigsoxfan23/big-sox-studios', MINUTE = 60000, WEEK = 7 * 86400000;
 const START = Date.parse('2027-01-05T18:00:00Z'), DAY = '2027-01-07', NINE = Date.parse('2027-01-07T15:00:00Z'), LOCK = NINE - 20 * MINUTE;
 const sha = (text) => createHash('sha1').update(text).digest('hex');
+const NOT_FOUND = () => Response.json({ statusCode: 404, name: 'not_found', message: 'Contact not found' }, { status: 404 });
 const NOTES = 'src/data/newsletter-quiet.json', issuePath = (id) => `src/content/newsletter/${id}.json`;
 const issue = (day, extra = {}) => ({ number: 1, sendOn: day, title: `Issue for ${day}`, summary: 'Summary', story: ['Story'], button: { label: 'Go', href: `${SITE}/` }, ...extra });
 const note = (id) => ({ id, title: `Note ${id}`, story: ['Nothing.'] });
+
+// The request bodies these calls may have, from Resend's official OpenAPI specification 1.5.1
+// (github.com/resend/resend-openapi). Anything else is answered with 422, as a strict server would.
+const text = (value) => typeof value === 'string', list = (item) => (value) => Array.isArray(value) && value.every(item), either = (...kinds) => (value) => kinds.some((kind) => kind(value));
+const shape = (fields, required) => (value) => value && typeof value === 'object' && !Array.isArray(value) && required.every((key) => key in value) && Object.entries(value).every(([key, item]) => fields[key]?.(item));
+const topicChoice = shape({ id: text, subscription: (value) => ['opt_in', 'opt_out'].includes(value) }, ['id', 'subscription']);
+const CONTRACT = [
+  ['GET', /^\/usage$/, null], ['GET', /^\/contacts\/[^/]+$/, null], ['POST', /^\/contacts\/[^/]+\/segments\/[^/]+$/, null],
+  ['POST', /^\/emails$/, shape({ from: text, to: either(text, list(text)), subject: text, reply_to: either(text, list(text)), html: text, text }, ['from', 'to', 'subject'])],
+  ['POST', /^\/contacts$/, shape({ email: text, unsubscribed: (value) => typeof value === 'boolean', segments: list(shape({ id: text }, ['id'])), topics: list(topicChoice) }, ['email'])],
+  ['PATCH', /^\/contacts\/[^/]+\/topics$/, list(topicChoice)],
+  ['POST', /^\/broadcasts$/, shape({ name: text, segment_id: text, topic_id: text, from: text, subject: text, reply_to: list(text), html: text, text }, ['from', 'subject', 'segment_id'])],
+  ['POST', /^\/broadcasts\/[^/]+\/send$/, shape({ scheduled_at: text }, [])]
+];
+const allowed = ({ method, path, body }) => CONTRACT.some(([verb, route, valid]) => verb === method && route.test(path) && (valid ? valid(body) : body === ''));
 
 // The Workers run on this clock, so a test can place them at any moment.
 const CLOCK = 'let at = null; const real = Date.now; Date.now = () => at ?? real(); const clock = (url) => { at = Number(url.searchParams.get("at")); return new Response("ok"); };';
 
 async function studio({ signup = {}, keeper = {}, answer = () => undefined } = {}) {
-  const state = { calls: [], contacts: new Map(), used: 0, now: START, files: new Map(), site: new Map(), siteStatus: 200 };
+  const state = { calls: [], contacts: new Map(), used: 0, now: START, files: new Map(), site: new Map(), siteStatus: 200, folder: null, broken: [] };
   // A file on main, with how it got there. The live site normally shows the same content.
+  let pulls = 0;
+  const change = (seed, via) => ({ commit: sha(`${seed}${++pulls}`), pull: via && { number: pulls, merged: true, merged_at: '2027-01-04T18:00:00Z', merged_by: { login: 'bigsoxfan23' }, base: { ref: 'main', repo: { full_name: REPO } }, ...via } });
   const publish = (path, data, { via = {}, live = true } = {}) => {
-    state.files.set(path, { data, commit: sha(path + JSON.stringify(data)), pull: via && { number: 7, merged: true, merged_at: '2027-01-04T18:00:00Z', merged_by: { login: 'bigsoxfan23' }, base: { ref: 'main', repo: { full_name: REPO } }, ...via } });
+    state.files.set(path, { data, ...change(path, via) });
+    if (path !== NOTES) state.folder = change('folder', via);
     if (live) state.site.set(path, data);
   };
+  const remove = (path, via = {}) => { state.files.delete(path); state.site.delete(path); state.folder = change('folder', via); };
+  state.folder = change('folder', {});
   const seal = async () => {
     const emails = [...state.site].flatMap(([path, data]) => path === NOTES ? data.notes.map(quietEmail) : [issueEmail({ ...data, id: path.match(/([^/]+)\.json$/)[1] })]);
     return { version: 1, emails: Object.fromEntries(await Promise.all(emails.map(async (email) => [email.id, await emailDigest(email)]))) };
   };
   const github = (path, search) => {
-    const byCommit = (commit) => [...state.files.values()].find((file) => file.commit === commit);
+    const changes = [...state.files.values(), state.folder];
     if (path === '/branches/main') return { commit: { sha: sha(JSON.stringify([...state.files])) } };
     if (path === '/contents/src/content/newsletter') return [{ name: '.gitkeep' }, ...[...state.files.keys()].filter((name) => name !== NOTES).map((name) => ({ name: name.split('/').at(-1) }))];
     if (path.startsWith('/contents/')) return { type: 'file', encoding: 'base64', content: Buffer.from(JSON.stringify(state.files.get(path.slice(10)).data)).toString('base64').replace(/.{60}/g, '$&\n') };
-    if (path === '/commits') return [{ sha: state.files.get(search.get('path')).commit }];
-    if (/^\/commits\/\w+\/pulls$/.test(path)) return [byCommit(path.split('/')[2]).pull].filter(Boolean);
-    if (path === '/pulls/7') return [...state.files.values()].find((file) => file.pull).pull;
+    if (path === '/commits') return [{ sha: (search.get('path') === 'src/content/newsletter' ? state.folder : state.files.get(search.get('path'))).commit }];
+    if (/^\/commits\/\w+\/pulls$/.test(path)) return [changes.find(({ commit }) => commit === path.split('/')[2]).pull].filter(Boolean);
+    if (path.startsWith('/pulls/')) return changes.find(({ pull }) => pull?.number === Number(path.split('/')[2])).pull;
     throw new Error('unexpected GitHub request');
   };
   const outboundService = async (request) => {
@@ -50,15 +71,16 @@ async function studio({ signup = {}, keeper = {}, answer = () => undefined } = {
     if (url.hostname === 'challenges.cloudflare.com') return Response.json({ success: true, hostname: 'bigsoxstudios.com', action: 'newsletter_signup', challenge_ts: new Date(state.now).toISOString() });
     if (url.hostname === 'api.github.com') { assert.ok(call.path.startsWith(`/repos/${REPO}/`)); return Response.json(github(call.path.slice(`/repos/${REPO}`.length), url.searchParams)); }
     assert.equal(url.hostname, 'api.resend.com');
+    if (!allowed(call)) { state.broken.push(`${call.method} ${call.path}`); return Response.json({ statusCode: 422, name: 'validation_error', message: 'invalid' }, { status: 422 }); }
     if (call.path === '/emails') return Response.json({ id: DRAFT });
     if (call.path === '/usage') return Response.json({ contacts: { used: state.used, limit: 1000 } });
     if (call.path === '/contacts') { create(call.body); return Response.json({ id: DRAFT }); }
     if (call.path.startsWith('/contacts/')) {
       const [, , email, part, id] = call.path.split('/'), contact = state.contacts.get(email);
-      if (!contact) return Response.json({}, { status: 404 });
+      if (!contact) return NOT_FOUND();
       if (part === 'segments') contact.segments.push(id);
       if (part === 'topics') for (const { id: topic, subscription } of call.body) contact.topics[topic] = subscription;
-      return Response.json({ id: DRAFT, unsubscribed: contact.unsubscribed });
+      return Response.json(part ? { id: DRAFT } : { object: 'contact', id: DRAFT, email, unsubscribed: contact.unsubscribed });
     }
     if (call.path.startsWith('/broadcasts')) return Response.json({ id: DRAFT });
     throw new Error('unexpected request');
@@ -99,13 +121,14 @@ async function studio({ signup = {}, keeper = {}, answer = () => undefined } = {
           const url = new URL(request.url);
           if (url.pathname === '/test-clock') return clock(url);
           if (url.pathname === '/test-logs') return Response.json(logs);
+          if (url.pathname === '/test-late') { const to = Number(url.searchParams.get('at')); globalThis.afterBegin = () => { at = to; }; return new Response('ok'); }
           if (url.pathname === '/test-store') return Response.json(await env.STORE.get(env.STORE.idFromName('signups')).testDump());
           if (url.pathname !== '/test-run') return worker.fetch(request, env);
           // The schedule always claims to be on time. Only the clock above may decide.
           if (url.searchParams.has('event')) { await worker.scheduled({ scheduledTime: ${NINE} }, env); return new Response('done'); }
           try { return new Response(await runWeekly(env)); } catch (error) { return new Response('error:' + error.reason); }
-        } };` }, module('newsletter/keeper.mjs'), module('newsletter/weekly.mjs'),
-      module('newsletter/subscribers.mjs', (text) => text.replace('  purge(now) {', '  testDump() { return Object.fromEntries(["pending", "joins", "daily"].map((name) => [name, this.sql.exec("SELECT * FROM " + name).toArray()])); }\n  purge(now) {')), ...shared] }
+        } };` }, module('newsletter/keeper.mjs'), module('newsletter/weekly.mjs', (text) => text.replace('if (!(await ledger.begin(day)))', 'const began = await ledger.begin(day); globalThis.afterBegin?.(); if (!began)')),
+      module('newsletter/subscribers.mjs', (text) => text.replace('  purge(now) {', '  testDump() { return Object.fromEntries(["pending", "members", "facts", "daily"].map((name) => [name, this.sql.exec("SELECT * FROM " + name).toArray()])); }\n  purge(now) {')), ...shared] }
   ] }));
   const keeperFetch = async (path) => (await mf.getWorker('keeper')).fetch(`${SITE}${path}`);
   const setClock = async (time) => { state.now = time; await mf.dispatchFetch(`${SITE}/test-clock?at=${time}`); await keeperFetch(`/test-clock?at=${time}`); };
@@ -117,7 +140,7 @@ async function studio({ signup = {}, keeper = {}, answer = () => undefined } = {
   };
   const to = (path) => state.calls.filter((call) => call.host === 'api.resend.com' && call.path === path);
   const api = {
-    state, mf, post, publish, setClock, keeperFetch, create, to,
+    state, mf, post, publish, remove, setClock, keeperFetch, create, to,
     later: (time) => setClock(state.now + time),
     join: (email, options) => post('/api/newsletter/subscribe', { email, token: 'synthetic-token' }, options),
     confirm: (token) => post('/api/newsletter/confirm', { token }),
@@ -130,7 +153,7 @@ async function studio({ signup = {}, keeper = {}, answer = () => undefined } = {
   };
   return api;
 }
-const check = (name, options, body) => test(name, async () => { const s = await studio(options); try { await body(s); } finally { await s.mf.dispose(); } });
+const check = (name, options, body) => test(name, async () => { const s = await studio(options); try { await body(s); assert.deepEqual(s.state.broken, [], 'every request follows the specification'); } finally { await s.mf.dispose(); } });
 const gate = () => { let open; const wait = new Promise((resolve) => { open = resolve; }); return { wait, open }; };
 
 // ---- Signing up and confirming
@@ -297,30 +320,96 @@ check('finding 2: a clear refusal can be retried at once', { answer: ({ path }) 
   assert.equal(s.state.contacts.size, 1);
 });
 
-for (const created of [true, false]) {
-  let unclear = 0;
-  check(`finding 2: after an unclear answer the link waits, then finds out that the contact was ${created ? '' : 'not '}created`, { answer: ({ path, body }, state, api) => {
-    if (path !== '/contacts' || ++unclear > 1) return undefined;
-    if (created) api.create(body);
-    return new Response(null, { status: 502 });
+for (const [name, reply] of Object.entries({ 'a server error': () => new Response(null, { status: 502 }), 'a conflict': () => Response.json({ name: 'conflict' }, { status: 409 }), 'a success without an id': () => Response.json({}), 'a success with null': () => Response.json(null), 'a success that is not JSON': () => new Response('ok') }))
+  for (const created of [true, false]) check(`round 2, finding 1: after ${name}, with the contact ${created ? '' : 'not '}created, it is never requested again`, { answer: ({ path, body }, state, api) => {
+    if (path !== '/contacts') return undefined;
+    if (created && !state.contacts.size) api.create(body);
+    return reply();
   } }, async (s) => {
     await s.join('visitor@example.test');
     assert.equal((await s.confirm(s.link())).status, 503);
-    assert.equal((await s.confirm(s.link())).status, 409, 'held, so a second try cannot create another');
-    await s.later(3 * MINUTE);
-    assert.equal((await s.confirm(s.link())).status, 200);
-    assert.equal(s.created().length, created ? 1 : 2);
-    assert.equal(s.state.contacts.size, 1);
-    assert.equal(s.state.contacts.get('visitor@example.test').topics[TOPIC], 'opt_in');
+    // At once, after the lease, and with a completely new link days later.
+    for (const wait of [0, 3 * MINUTE, 3 * 24 * 60 * MINUTE]) {
+      await s.later(wait);
+      if (wait > 24 * 60 * MINUTE) await s.join('visitor@example.test');
+      const answer = await s.confirm(s.link());
+      if (created) { assert.equal(answer.status, 200); break; }
+      assert.equal(answer.status, 409);
+      assert.match(answer.message, /support@/);
+    }
+    assert.equal(s.created().length, 1);
+    if (created) assert.equal(s.state.contacts.get('visitor@example.test').topics[TOPIC], 'opt_in');
   });
-}
 
-check('finding 2: a new link cannot replace one that is being used', { answer: ({ path }) => path === '/contacts' ? new Response(null, { status: 502 }) : undefined }, async (s) => {
+const using = gate();
+check('finding 2: a new link cannot replace one that is being used', { answer: async ({ path }) => { if (path === '/contacts') await using.wait; } }, async (s) => {
   await s.join('visitor@example.test');
   await s.later(11 * MINUTE);
-  assert.equal((await s.confirm(s.link())).status, 503);
+  const first = s.confirm(s.link());
+  await new Promise((resolve) => setTimeout(resolve, 300));
   assert.equal((await s.join('visitor@example.test')).status, 200);
   assert.equal(s.emails().length, 1);
+  using.open();
+  assert.equal((await first).status, 200);
+});
+
+let hidden = true;
+check('round 2, finding 1: a contact that Resend shows late is found later, not requested again', { answer: ({ path, body, method }, state, api) => {
+  if (path === '/contacts') { api.create(body); return new Response(null, { status: 504 }); }
+  if (method === 'GET' && path.startsWith('/contacts/') && hidden) return NOT_FOUND();
+} }, async (s) => {
+  await s.join('visitor@example.test');
+  assert.equal((await s.confirm(s.link())).status, 503);
+  await s.later(3 * MINUTE);
+  assert.equal((await s.confirm(s.link())).status, 409);
+  hidden = false;
+  assert.equal((await s.confirm(s.link())).status, 200);
+  assert.equal(s.created().length, 1);
+});
+
+check('round 2, finding 1: a real timeout counts as unclear', { answer: async ({ path, body }, state, api) => {
+  if (path === '/contacts') { api.create(body); await new Promise((resolve) => setTimeout(resolve, 12000)); }
+  if (path.startsWith('/contacts/') && !path.includes('/', 10)) return NOT_FOUND();
+} }, async (s) => {
+  await s.join('visitor@example.test');
+  assert.equal((await s.confirm(s.link())).status, 503);
+  await s.later(3 * MINUTE);
+  assert.equal((await s.confirm(s.link())).status, 409);
+  assert.equal(s.created().length, 1);
+});
+
+const stuck = gate();
+check('round 2, finding 1: a confirmation that stops halfway is not repeated by the next one', { answer: async ({ path }) => { if (path === '/contacts') { await stuck.wait; return new Response(null, { status: 502 }); } } }, async (s) => {
+  await s.join('visitor@example.test');
+  const lost = s.confirm(s.link());
+  await new Promise((resolve) => setTimeout(resolve, 300));
+  await s.later(3 * MINUTE);
+  assert.equal((await s.confirm(s.link())).status, 409, 'the lease is over, the intent is not');
+  assert.equal(s.created().length, 1);
+  stuck.open();
+  await lost;
+  assert.equal((await s.confirm(s.link())).status, 409);
+  assert.equal(s.created().length, 1);
+});
+
+check('round 2, finding 1: a stale "not found" after a success does not lead to a second request', {}, async (s) => {
+  await s.join('visitor@example.test');
+  assert.equal((await s.confirm(s.link())).status, 200);
+  s.state.contacts.clear();
+  await s.later(3 * 24 * 60 * MINUTE);
+  await s.join('visitor@example.test');
+  assert.equal((await s.confirm(s.link())).status, 409);
+  assert.equal(s.created().length, 1);
+});
+
+for (const [name, reply] of Object.entries({
+  null: () => Response.json(null), 'an empty object': () => Response.json({}), 'a list': () => Response.json([]), 'text': () => new Response('hello'), 'no id': () => Response.json({ email: 'visitor@example.test', unsubscribed: false }),
+  'someone else': () => Response.json({ id: DRAFT, email: 'other@example.test', unsubscribed: false }), 'no subscription status': () => Response.json({ id: DRAFT, email: 'visitor@example.test' }),
+  'an unexplained 404': () => new Response(null, { status: 404 }), 'a 404 with another name': () => Response.json({ name: 'something_else' }, { status: 404 })
+})) check(`round 2, finding 2: when looking up a contact returns ${name}, nothing is changed`, { answer: ({ method, path }) => method === 'GET' && path.startsWith('/contacts/') ? reply() : undefined }, async (s) => {
+  await s.join('visitor@example.test');
+  assert.equal((await s.confirm(s.link())).status, 503);
+  assert.deepEqual(s.state.calls.filter(({ method, path }) => method !== 'GET' && path.startsWith('/contacts')), []);
 });
 
 // ---- Review finding 3: the contact limit is checked when someone joins
@@ -332,7 +421,8 @@ check('finding 3: a link sent at 949 contacts cannot add anyone at 950', {}, asy
   assert.equal((await s.confirm(s.link())).status, 503);
   assert.equal(s.created().length, 0);
   s.state.used = 949;
-  assert.equal((await s.confirm(s.link())).status, 200, 'the link still works once there is room');
+  assert.equal((await s.confirm(s.link())).status, 503, 'a lower count can be an old one, so it does not free the place');
+  assert.equal(s.created().length, 0);
 });
 
 const crowd = gate();
@@ -374,6 +464,40 @@ for (const used of [950, 1000, null, -1, '5', 1.5]) check(`finding 3: nobody sig
   assert.equal(s.created().length, 0);
 });
 
+let lateCount = null;
+check('round 2, finding 3: a contact count that stays behind for days cannot let anyone past the limit', { answer: ({ path }) => path === '/usage' && lateCount !== null ? Response.json({ contacts: { used: lateCount } }) : undefined }, async (s) => {
+  const people = Array.from({ length: 4 }, (_, i) => `visitor${i}@example.test`);
+  for (const email of people) await s.join(email);
+  lateCount = 948;
+  const statuses = [];
+  for (const email of people) { statuses.push((await s.confirm(s.link(email))).status); await s.later(11 * 60 * MINUTE); }
+  assert.deepEqual(statuses, [200, 200, 503, 503]);
+  // A lower count later on is no reason to believe that there is room.
+  lateCount = 900;
+  await s.later(5 * 24 * 60 * MINUTE);
+  assert.equal((await s.join('late@example.test')).status, 503);
+  assert.equal(s.created().length, 2);
+});
+
+check('round 2, finding 3: a place with an unclear result stays taken', { answer: ({ path }) => path === '/contacts' ? new Response(null, { status: 502 }) : undefined }, async (s) => {
+  await s.join('first@example.test'); await s.join('second@example.test');
+  s.state.used = 949;
+  assert.equal((await s.confirm(s.link('first@example.test'))).status, 503);
+  await s.later(24 * 60 * MINUTE);
+  assert.equal((await s.confirm(s.link('second@example.test'))).status, 503);
+  assert.equal(s.created().length, 1);
+});
+
+let refused = true;
+check('round 2, finding 3: a place that was clearly refused is free again', { answer: ({ path }) => path === '/contacts' && refused ? Response.json({ name: 'validation_error' }, { status: 422 }) : undefined }, async (s) => {
+  await s.join('first@example.test'); await s.join('second@example.test');
+  s.state.used = 949;
+  assert.equal((await s.confirm(s.link('first@example.test'))).status, 503);
+  refused = false;
+  assert.equal((await s.confirm(s.link('second@example.test'))).status, 200);
+  assert.equal(s.state.used, 950);
+});
+
 // ---- Review finding 4 and weekly sending
 
 const THIS = issuePath(`${DAY}-ten-socks`);
@@ -387,7 +511,7 @@ check('the approved issue is locked before nine and sent once at nine', {}, asyn
   assert.equal(await s.run(NINE + 20 * MINUTE), 'already_done');
   assert.equal(s.sends().length, 1);
   const { html, text, ...draft } = s.drafts()[0].body;
-  assert.deepEqual(draft, { segment_id: SEGMENT, topic_id: TOPIC, from: 'The Sock Drawer from Big Sox Studios <newsletter@news.bigsoxstudios.com>', reply_to: 'support@bigsoxstudios.com', name: `${DAY} ${DAY}-ten-socks`, subject: `Issue for ${DAY}` });
+  assert.deepEqual(draft, { segment_id: SEGMENT, topic_id: TOPIC, from: 'The Sock Drawer from Big Sox Studios <newsletter@news.bigsoxstudios.com>', reply_to: ['support@bigsoxstudios.com'], name: `${DAY} ${DAY}-ten-socks`, subject: `Issue for ${DAY}` });
   assert.ok(html.includes('Story') && text.includes('Story'));
 });
 
@@ -400,7 +524,7 @@ check('finding 4: content that first appears after nine is not sent at a retry',
 
 let githubDown = true;
 for (const [name, change] of Object.entries({
-  edited: (s) => s.publish(THIS, issue(DAY, { story: ['Edited'] })), removed: (s) => { s.state.files.delete(THIS); s.state.site.delete(THIS); }, replaced: (s) => { s.state.files.delete(THIS); s.publish(issuePath(`${DAY}-other`), issue(DAY)); },
+  edited: (s) => s.publish(THIS, issue(DAY, { story: ['Edited'] })), removed: (s) => s.remove(THIS), replaced: (s) => { s.remove(THIS); s.publish(issuePath(`${DAY}-other`), issue(DAY)); },
   'joined by a second issue': (s) => s.publish(issuePath(`${DAY}-other`), issue(DAY, { number: 2 }))
 })) check(`finding 4: an issue ${name} between tries is not sent, in either version`, { answer: ({ host }) => host === 'api.github.com' && githubDown === 'yes' ? new Response(null, { status: 403 }) : undefined }, async (s) => {
   s.publish(THIS, issue(DAY));
@@ -467,6 +591,60 @@ check('finding 4: a run that starts late goes by the real time', {}, async (s) =
   await s.keeperFetch('/test-run?event');
   assert.equal(await s.run(), 'not_now');
   assert.equal(s.drafts().length, 0);
+});
+
+const at = (day, clock, offset = '-06:00') => Date.parse(`${day}T${clock}${offset}`);
+for (const [season, day, offset] of [['winter', DAY, '-06:00'], ['summer', '2027-07-08', '-05:00']]) {
+  const path = issuePath(`${day}-timing`), merged = (clock) => ({ via: { merged_at: new Date(at(day, clock, offset)).toISOString() } });
+  for (const clock of ['08:29:59', '08:30:00']) check(`round 2, finding 4: in ${season}, a merge at ${clock} is in time`, {}, async (s) => {
+    s.publish(path, issue(day), merged(clock));
+    assert.equal(await s.run(at(day, '08:40:00', offset)), 'locked');
+    assert.equal(await s.run(at(day, '09:00:00', offset)), 'sent');
+  });
+  for (const clock of ['08:30:01', '08:35:00', '08:59:59']) check(`round 2, finding 4: in ${season}, a merge at ${clock} is too late`, {}, async (s) => {
+    s.publish(path, issue(day), merged(clock));
+    s.publish(NOTES, { notes: [note('quiet-a')] });
+    assert.equal(await s.run(at(day, '08:59:59', offset)), 'error:after_cutoff');
+    for (const time of ['09:00:00', '09:40:00']) assert.equal(await s.run(at(day, time, offset)), 'error:nothing_locked');
+    assert.equal(s.drafts().length, 0);
+  });
+  check(`round 2: in ${season}, locking and sending keep to their exact hours`, {}, async (s) => {
+    s.publish(path, issue(day));
+    assert.equal(await s.run(at(day, '07:59:59', offset)), 'not_now');
+    assert.equal(await s.run(at(day, '08:00:00', offset)), 'locked');
+    assert.equal(await s.run(at(day, '08:59:59', offset)), 'locked');
+    for (const clock of ['09:59:45', '10:00:00']) assert.equal(await s.run(at(day, clock, offset)), 'not_now');
+    assert.equal(await s.run(at(day, '09:59:44', offset)), 'sent');
+  });
+}
+
+check('round 2, finding 4: an edit merged after the cutoff stops the earlier version too', {}, async (s) => {
+  s.publish(THIS, issue(DAY));
+  assert.equal(await s.run(at(DAY, '08:20:00')), 'locked');
+  s.publish(THIS, issue(DAY, { title: 'Late' }), { via: { merged_at: new Date(at(DAY, '08:35:00')).toISOString() } });
+  assert.equal(await s.run(at(DAY, '08:40:00')), 'error:after_cutoff');
+  assert.equal(await s.run(NINE), 'error:after_cutoff');
+  assert.equal(s.drafts().length, 0);
+});
+
+check('round 2, finding 4: removing the issue after the cutoff does not turn the week into a quiet one', {}, async (s) => {
+  s.publish(NOTES, { notes: [note('quiet-a')] });
+  s.publish(THIS, issue(DAY));
+  s.remove(THIS, { merged_at: new Date(at(DAY, '08:35:00')).toISOString() });
+  assert.equal(await s.run(at(DAY, '08:40:00')), 'error:after_cutoff');
+  assert.equal(await s.run(NINE), 'error:nothing_locked');
+  assert.equal(s.drafts().length, 0);
+});
+
+for (const [clock, result] of [['09:59:44', 'sent'], ['09:59:45', 'error:too_late'], ['10:00:00', 'error:too_late'], ['10:07:00', 'error:too_late']]) check(`round 2, finding 5: when the ledger answers at ${clock}, the result is ${result}`, {}, async (s) => {
+  s.publish(THIS, issue(DAY));
+  await s.run(LOCK);
+  await s.keeperFetch(`/test-late?at=${at(DAY, clock)}`);
+  assert.equal(await s.run(NINE + 40 * MINUTE), result);
+  assert.equal(s.sends().length, result === 'sent' ? 1 : 0);
+  // The day is used up either way, even if the clock were wrong for a moment.
+  assert.equal(await s.run(NINE + 41 * MINUTE), 'already_done');
+  assert.equal(s.sends().length, result === 'sent' ? 1 : 0);
 });
 
 let delay = 62 * MINUTE;

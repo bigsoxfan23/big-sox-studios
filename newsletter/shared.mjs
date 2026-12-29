@@ -13,7 +13,8 @@ export function validEmail(value) {
     value.split('@')[0].length <= 64 && !value.startsWith('.') && !value.includes('..') && !value.includes('.@');
 }
 
-// One call to Resend. Errors carry a status only: never an address, key or response body.
+// One call to Resend. Errors carry a status and Resend's own error name only: never an
+// address, a key or any other part of the response. Callers check what a success contains.
 export async function resend(env, keyName, method, path, body, headers = {}) {
   const key = env[keyName];
   if (typeof key !== 'string' || !/^[\x21-\x7e]{12,1024}$/.test(key)) throw reject(503, 'configuration');
@@ -27,8 +28,8 @@ export async function resend(env, keyName, method, path, body, headers = {}) {
     });
   } catch { throw reject(503, 'resend_unreachable'); }
   if (response.status < 200 || response.status > 299) {
-    await response.body?.cancel().catch(() => {});
-    throw Object.assign(reject(503, 'resend_refused'), { upstream: response.status });
+    const name = await response.json().then((error) => error?.name, () => null);
+    throw Object.assign(reject(503, 'resend_refused'), { upstream: response.status, missing: response.status === 404 && name === 'not_found' });
   }
   try { return await response.json(); } catch { throw reject(503, 'resend_unreadable'); }
 }

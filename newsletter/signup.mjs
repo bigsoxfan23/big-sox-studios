@@ -17,6 +17,7 @@ const CONFIRMED = {
   used: [400, 'This link has expired or was already used. If you confirmed before, you’re all set. If not, please sign up again.'],
   busy: [409, 'We’re still working on this one. Give it two minutes, then press the button again.'],
   full: [503, 'The drawer is full right now. Your link still works for 48 hours after we sent it, so please try again later.'],
+  unsure: [409, 'We couldn’t tell whether you were added. Please try again later. If it still doesn’t work, write to support@bigsoxstudios.com and we’ll add you.'],
   left: [409, 'You unsubscribed from all our email before, so we haven’t added you. To come back, write to support@bigsoxstudios.com.']
 };
 
