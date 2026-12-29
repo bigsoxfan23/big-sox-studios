@@ -9,6 +9,9 @@ routes = []
 # Off switch: set to "false" in Cloudflare to stop all automatic sending.
 SEND_ENABLED = "false"
 DAILY_CAP = "50"
+# Nobody new can join until a person has counted the contacts in Resend. README.md, "Counting
+# contacts", has the steps and the format. Deploying this file as it is pauses joining again.
+CONTACTS_COUNTED = "paused"
 # SEGMENT_ID and TOPIC_ID are added once they exist in Resend. The topic must be created
 # with "opt_out" as its default, so nobody gets the newsletter without confirming.
 [observability]

@@ -110,7 +110,7 @@ async function studio({ signup = {}, keeper = {}, answer = () => undefined } = {
         } };` }, module('newsletter/signup.mjs'), ...shared] },
     { ...common, name: 'keeper', durableObjects: { STORE: { className: 'SignupStore', useSQLite: true }, LEDGER: { className: 'SendLedger', useSQLite: true } },
       serviceBindings: { SITE: async (request) => { assert.equal(new URL(request.url).pathname, '/newsletter/seal.json'); return Response.json(await seal(), { status: state.siteStatus }); } },
-      bindings: { SEND_ENABLED: 'true', DAILY_CAP: '50', SEGMENT_ID: SEGMENT, TOPIC_ID: TOPIC, RESEND_FULL_KEY: 'synthetic-full-key', LINK_KEY: 'k'.repeat(32), ...keeper },
+      bindings: { SEND_ENABLED: 'true', DAILY_CAP: '50', SEGMENT_ID: SEGMENT, TOPIC_ID: TOPIC, RESEND_FULL_KEY: 'synthetic-full-key', LINK_KEY: 'k'.repeat(32), CONTACTS_COUNTED: '2027-01-05T17:00Z 0', ...keeper },
       modules: [{ type: 'ESModule', path: 'entry.mjs', contents: `
         import worker from './newsletter/keeper.mjs';
         import { runWeekly } from './newsletter/weekly.mjs';
@@ -122,13 +122,14 @@ async function studio({ signup = {}, keeper = {}, answer = () => undefined } = {
           if (url.pathname === '/test-clock') return clock(url);
           if (url.pathname === '/test-logs') return Response.json(logs);
           if (url.pathname === '/test-late') { const to = Number(url.searchParams.get('at')); globalThis.afterBegin = () => { at = to; }; return new Response('ok'); }
+          if (url.pathname === '/test-counted') { globalThis.counted = Object.fromEntries(url.searchParams); return new Response('ok'); }
           if (url.pathname === '/test-store') return Response.json(await env.STORE.get(env.STORE.idFromName('signups')).testDump());
           if (url.pathname !== '/test-run') return worker.fetch(request, env);
           // The schedule always claims to be on time. Only the clock above may decide.
           if (url.searchParams.has('event')) { await worker.scheduled({ scheduledTime: ${NINE} }, env); return new Response('done'); }
           try { return new Response(await runWeekly(env)); } catch (error) { return new Response('error:' + error.reason); }
         } };` }, module('newsletter/keeper.mjs'), module('newsletter/weekly.mjs', (text) => text.replace('if (!(await ledger.begin(day)))', 'const began = await ledger.begin(day); globalThis.afterBegin?.(); if (!began)')),
-      module('newsletter/subscribers.mjs', (text) => text.replace('  purge(now) {', '  testDump() { return Object.fromEntries(["pending", "members", "facts", "daily"].map((name) => [name, this.sql.exec("SELECT * FROM " + name).toArray()])); }\n  purge(now) {')), ...shared] }
+      module('newsletter/subscribers.mjs', (text) => text.replace('this.env.CONTACTS_COUNTED', '(globalThis.counted?.storage ?? this.env.CONTACTS_COUNTED)').replaceAll(' env.CONTACTS_COUNTED', ' (globalThis.counted?.worker ?? env.CONTACTS_COUNTED)').replace('  purge(now) {', '  testDump() { return Object.fromEntries(["pending", "members", "facts", "daily"].map((name) => [name, this.sql.exec("SELECT * FROM " + name).toArray()])); }\n  purge(now) {')), ...shared] }
   ] }));
   const keeperFetch = async (path) => (await mf.getWorker('keeper')).fetch(`${SITE}${path}`);
   const setClock = async (time) => { state.now = time; await mf.dispatchFetch(`${SITE}/test-clock?at=${time}`); await keeperFetch(`/test-clock?at=${time}`); };
@@ -141,6 +142,9 @@ async function studio({ signup = {}, keeper = {}, answer = () => undefined } = {
   const to = (path) => state.calls.filter((call) => call.host === 'api.resend.com' && call.path === path);
   const api = {
     state, mf, post, publish, remove, setClock, keeperFetch, create, to,
+    // A person counts the contacts and changes the setting. A new one can reach the Worker before its storage.
+    setCounted: (worker, storage = worker) => keeperFetch(`/test-counted?${new URLSearchParams({ worker, storage })}`),
+    count: async (total, time = state.now) => { state.used = total; await api.setCounted(`${new Date(time).toISOString().slice(0, 16)}Z ${total}`); },
     later: (time) => setClock(state.now + time),
     join: (email, options) => post('/api/newsletter/subscribe', { email, token: 'synthetic-token' }, options),
     confirm: (token) => post('/api/newsletter/confirm', { token }),
@@ -398,7 +402,9 @@ check('round 2, finding 1: a stale "not found" after a success does not lead to 
   s.state.contacts.clear();
   await s.later(3 * 24 * 60 * MINUTE);
   await s.join('visitor@example.test');
-  assert.equal((await s.confirm(s.link())).status, 409);
+  const answer = await s.confirm(s.link());
+  assert.equal(answer.status, 409);
+  assert.match(answer.message, /joined before.*support@/);
   assert.equal(s.created().length, 1);
 });
 
@@ -415,7 +421,7 @@ for (const [name, reply] of Object.entries({
 // ---- Review finding 3: the contact limit is checked when someone joins
 
 check('finding 3: a link sent at 949 contacts cannot add anyone at 950', {}, async (s) => {
-  s.state.used = 949;
+  await s.count(949);
   assert.equal((await s.join('visitor@example.test')).status, 200);
   s.state.used = 950;
   assert.equal((await s.confirm(s.link())).status, 503);
@@ -429,7 +435,7 @@ const crowd = gate();
 check('finding 3: people confirming together cannot pass the limit', { answer: async ({ path }) => { if (path === '/contacts') await crowd.wait; } }, async (s) => {
   const people = Array.from({ length: 6 }, (_, i) => `visitor${i}@example.test`);
   for (const email of people) await s.join(email);
-  s.state.used = 947;
+  await s.count(947);
   const all = people.map((email) => s.confirm(s.link(email)));
   await new Promise((resolve) => setTimeout(resolve, 700));
   crowd.open();
@@ -442,6 +448,7 @@ let frozen = null;
 check('finding 3: a contact count that updates late is made up for', { answer: ({ path }) => path === '/usage' && frozen !== null ? Response.json({ contacts: { used: frozen } }) : undefined }, async (s) => {
   const people = Array.from({ length: 3 }, (_, i) => `visitor${i}@example.test`);
   for (const email of people) await s.join(email);
+  await s.count(948);
   frozen = 948;
   const statuses = [];
   for (const email of people) statuses.push((await s.confirm(s.link(email))).status);
@@ -449,7 +456,7 @@ check('finding 3: a contact count that updates late is made up for', { answer: (
 });
 
 check('finding 3: no more links go out than there are places left', {}, async (s) => {
-  s.state.used = 947;
+  await s.count(947);
   const statuses = [];
   for (let i = 0; i < 5; i++) statuses.push((await s.join(`visitor${i}@example.test`)).status);
   assert.deepEqual(statuses, [200, 200, 200, 503, 503]);
@@ -468,6 +475,7 @@ let lateCount = null;
 check('round 2, finding 3: a contact count that stays behind for days cannot let anyone past the limit', { answer: ({ path }) => path === '/usage' && lateCount !== null ? Response.json({ contacts: { used: lateCount } }) : undefined }, async (s) => {
   const people = Array.from({ length: 4 }, (_, i) => `visitor${i}@example.test`);
   for (const email of people) await s.join(email);
+  await s.count(948);
   lateCount = 948;
   const statuses = [];
   for (const email of people) { statuses.push((await s.confirm(s.link(email))).status); await s.later(11 * 60 * MINUTE); }
@@ -481,7 +489,7 @@ check('round 2, finding 3: a contact count that stays behind for days cannot let
 
 check('round 2, finding 3: a place with an unclear result stays taken', { answer: ({ path }) => path === '/contacts' ? new Response(null, { status: 502 }) : undefined }, async (s) => {
   await s.join('first@example.test'); await s.join('second@example.test');
-  s.state.used = 949;
+  await s.count(949);
   assert.equal((await s.confirm(s.link('first@example.test'))).status, 503);
   await s.later(24 * 60 * MINUTE);
   assert.equal((await s.confirm(s.link('second@example.test'))).status, 503);
@@ -491,11 +499,166 @@ check('round 2, finding 3: a place with an unclear result stays taken', { answer
 let refused = true;
 check('round 2, finding 3: a place that was clearly refused is free again', { answer: ({ path }) => path === '/contacts' && refused ? Response.json({ name: 'validation_error' }, { status: 422 }) : undefined }, async (s) => {
   await s.join('first@example.test'); await s.join('second@example.test');
-  s.state.used = 949;
+  await s.count(949);
   assert.equal((await s.confirm(s.link('first@example.test'))).status, 503);
   refused = false;
   assert.equal((await s.confirm(s.link('second@example.test'))).status, 200);
   assert.equal(s.state.used, 950);
+});
+
+// ---- Review 3: contacts that are added some other way
+
+const outside = (s, email) => s.create({ email, unsubscribed: false, segments: [], topics: [] });
+let stale = null;
+const behind = { answer: ({ path }) => path === '/usage' && stale !== null ? Response.json({ contacts: { used: stale } }) : undefined };
+
+check('review 3: the reviewer’s case, following the steps: the limit holds with a stale count', behind, async (s) => {
+  for (const name of ['one', 'two']) await s.join(`${name}@example.test`);
+  await s.count(948);
+  stale = 948;
+  assert.equal((await s.confirm(s.link('one@example.test'))).status, 200);
+  // Pause, wait, add the outside contact, count, resume. Resend still says 948 throughout.
+  await s.setCounted('paused');
+  const paused = await s.confirm(s.link('two@example.test'));
+  assert.deepEqual([paused.status, /short break/.test(paused.message)], [503, true]);
+  assert.equal((await s.join('three@example.test')).status, 503);
+  await s.later(20 * MINUTE);
+  outside(s, 'friend@example.test');
+  await s.count(950);
+  for (let i = 0; i < 3; i++) { assert.equal((await s.confirm(s.link('two@example.test'))).status, 503); await s.later(11 * 60 * MINUTE); }
+  assert.equal(s.state.used, 950);
+  assert.equal(s.created().length, 1);
+  stale = null;
+});
+
+check('review 3: an outside contact nobody announced stops joining until someone counts again', {}, async (s) => {
+  for (const name of ['one', 'two', 'three']) await s.join(`${name}@example.test`);
+  assert.equal((await s.confirm(s.link('one@example.test'))).status, 200);
+  outside(s, 'friend@example.test');
+  assert.equal((await s.confirm(s.link('two@example.test'))).status, 503);
+  // A lower, older number afterwards doesn't undo it, and neither does the same count again.
+  s.state.used = 1;
+  await s.later(5 * MINUTE);
+  assert.equal((await s.confirm(s.link('two@example.test'))).status, 503);
+  assert.match(await s.kept(), /contacts_added_elsewhere/);
+  await s.count(2);
+  assert.equal((await s.confirm(s.link('two@example.test'))).status, 200);
+});
+
+// This is the known limit, not a goal. README.md explains why the steps matter.
+check('review 3: an outside contact that is neither announced nor visible in Resend’s number can’t be noticed', behind, async (s) => {
+  for (const name of ['one', 'two']) await s.join(`${name}@example.test`);
+  await s.count(948);
+  stale = 948;
+  await s.confirm(s.link('one@example.test'));
+  outside(s, 'friend@example.test');
+  await s.confirm(s.link('two@example.test'));
+  assert.equal(s.state.used, 951, 'one over for one hidden contact, inside the 50 spare places below 1,000');
+  // As soon as Resend's number catches up, joining stops.
+  stale = null;
+  assert.equal((await s.join('three@example.test')).status, 503);
+  assert.match(await s.kept(), /contacts_added_elsewhere/);
+});
+
+for (const value of ['paused', '', '412', 'true', '2027-01-05T17:00Z', '2027-01-05T17:00Z -1', '2027-01-05T17:00 5', '2027-13-05T17:00Z 5', '2027-01-05T18:01Z 5', ' 2027-01-05T17:00Z 5'])
+  check(`review 3: nobody signs up or joins when the setting is "${value}"`, {}, async (s) => {
+    await s.join('early@example.test');
+    await s.setCounted(value);
+    assert.equal((await s.join('visitor@example.test')).status, 503);
+    assert.equal((await s.confirm(s.link('early@example.test'))).status, 503);
+    assert.equal(s.emails().length, 1);
+    assert.equal(s.created().length, 0);
+  });
+
+check('review 3: the private Worker is delivered paused', { keeper: { CONTACTS_COUNTED: read('newsletter/wrangler.keeper.toml').match(/^CONTACTS_COUNTED = "(.*)"$/m)[1] } }, async (s) => {
+  assert.equal((await s.join('visitor@example.test')).status, 503);
+  assert.equal(s.emails().length, 0);
+});
+
+check('review 3: a pause works as soon as the Worker or its storage has it, and an old setting can’t come back', {}, async (s) => {
+  await s.join('visitor@example.test');
+  const old = '2027-01-05T17:00Z 0', now = '2027-01-05T17:30Z 0';
+  for (const [worker, storage] of [['paused', old], [old, 'paused'], [old, now], [now, old]]) {
+    await s.setCounted(worker, storage);
+    assert.equal((await s.confirm(s.link())).status, 503, `${worker} / ${storage}`);
+  }
+  await s.setCounted(now);
+  assert.equal((await s.join('other@example.test')).status, 200);
+  await s.setCounted(old);
+  assert.equal((await s.confirm(s.link('visitor@example.test'))).status, 503, 'the older count is refused');
+  assert.equal(s.created().length, 0);
+});
+
+const midway = gate();
+check('review 3: a join that was already under way when the pause began is still counted', { answer: async ({ path }) => {
+  if (path === '/contacts') await midway.wait;
+  if (path === '/usage' && stale !== null) return Response.json({ contacts: { used: stale } });
+} }, async (s) => {
+  for (const name of ['one', 'two']) await s.join(`${name}@example.test`);
+  await s.count(948);
+  stale = 948;
+  const first = s.confirm(s.link('one@example.test'));
+  await new Promise((resolve) => setTimeout(resolve, 300));
+  await s.setCounted('paused');
+  // Someone counts too early: the slow join is not in Resend yet, and one outside contact is.
+  outside(s, 'friend@example.test');
+  await s.count(949);
+  midway.open();
+  assert.equal((await first).status, 200);
+  assert.equal((await s.confirm(s.link('two@example.test'))).status, 503);
+  assert.equal(s.state.used, 950);
+  stale = null;
+});
+
+check('review 3: a count includes earlier members once, and frees the places of deleted contacts', {}, async (s) => {
+  for (let i = 0; i < 4; i++) await s.join(`visitor${i}@example.test`);
+  for (let i = 0; i < 3; i++) assert.equal((await s.confirm(s.link(`visitor${i}@example.test`))).status, 200);
+  await s.later(20 * MINUTE);
+  // 949 in total, the three members included: exactly one place is left.
+  await s.count(949);
+  assert.equal((await s.confirm(s.link('visitor3@example.test'))).status, 200);
+  assert.equal((await s.join('late@example.test')).status, 503);
+  await s.later(20 * MINUTE);
+  s.state.contacts.delete('visitor0@example.test');
+  await s.count(949);
+  assert.equal((await s.join('late@example.test')).status, 200);
+  assert.equal((await s.confirm(s.link('late@example.test'))).status, 200);
+  assert.equal(s.state.used, 950);
+});
+
+let lost = true;
+check('review 3: someone with an unclear result can be added by hand without a pause, and is counted once', { answer: ({ path }) => path === '/contacts' && lost ? new Response(null, { status: 502 }) : undefined }, async (s) => {
+  for (const name of ['one', 'two']) await s.join(`${name}@example.test`);
+  await s.count(948);
+  assert.equal((await s.confirm(s.link('one@example.test'))).status, 503);
+  assert.match((await s.confirm(s.link('one@example.test'))).message, /couldn’t tell/);
+  outside(s, 'one@example.test');
+  lost = false;
+  assert.equal((await s.confirm(s.link('one@example.test'))).status, 200);
+  assert.equal((await s.confirm(s.link('two@example.test'))).status, 200, 'the last place is still there');
+  assert.equal((await s.join('late@example.test')).status, 503);
+  assert.equal(s.state.used, 950);
+});
+
+check('review 3: an unclear result stays counted after a new count, also when it is settled later', { answer: ({ path, body }) => path === '/contacts' && body.email.startsWith('one') ? new Response(null, { status: 502 }) : undefined }, async (s) => {
+  for (const name of ['one', 'two']) await s.join(`${name}@example.test`);
+  await s.confirm(s.link('one@example.test'));
+  await s.later(20 * MINUTE);
+  await s.count(949);
+  assert.equal((await s.confirm(s.link('two@example.test'))).status, 503);
+  outside(s, 'one@example.test');
+  assert.equal((await s.confirm(s.link('one@example.test'))).status, 200);
+  await s.later(20 * MINUTE);
+  assert.equal((await s.confirm(s.link('two@example.test'))).status, 503);
+  assert.equal(s.state.used, 950);
+});
+
+check('review 3: a pause doesn’t stop someone who is already a contact', {}, async (s) => {
+  s.state.contacts.set('visitor@example.test', { unsubscribed: false, segments: [], topics: {} });
+  await s.join('visitor@example.test');
+  await s.setCounted('paused');
+  assert.equal((await s.confirm(s.link())).status, 200);
+  assert.equal(s.created().length, 0);
 });
 
 // ---- Review finding 4 and weekly sending

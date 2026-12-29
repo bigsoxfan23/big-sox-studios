@@ -22,10 +22,13 @@ one never sees it before the person uses it. There is no way to name an address 
   Resend (400, 401, 403, 422 or 429) allows another request.
 - **Not found means not found.** Only Resend's documented `not_found` error counts as a missing
   contact. A success with missing or wrong details changes nothing.
-- **Limit.** Joining stops at 950 contacts, checked just before a contact is created. Everyone who
-  joined here, or may have, is counted on top of the most contacts ever seen from elsewhere, so a
-  count that is hours or days old can't let extra people in. Sign-ups also stop when the links
-  already sent could fill the remaining places. If the count can't be read, nobody is added.
+- **Limit.** Joining stops at 950 contacts, checked just before a contact is created. The number
+  used is the last count a person made in Resend, plus everyone who joined, or may have, since
+  then. Resend's own number can be days old, so it never makes room. If it can't be read, nobody
+  is added. Sign-ups also stop when the links already sent could fill the remaining places.
+- **Only this Worker creates contacts.** That is a rule for people as much as code. See "Counting
+  contacts". If Resend's number is higher than the private Worker can explain, joining stops
+  until someone counts again.
 - **This newsletter only.** Subscriptions use a Resend topic whose default is `opt_out`. Confirming
   turns on that topic and no other. Someone who unsubscribed from all studio email is not switched
   back on: the page asks them to write to support.
@@ -40,16 +43,45 @@ one never sees it before the person uses it. There is no way to name an address 
   their contact is deleted. It is what prevents a second request.
 - Resend's delivery log also shows the address each confirmation email went to.
 
+## Counting contacts
+
+`CONTACTS_COUNTED` on the private Worker is both the starting count and the pause switch. It holds
+the time of the last count, in UTC, and the total: `2027-03-01T16:05Z 412`. With `paused`, or
+anything else, nobody new can join. It starts as `paused`.
+
+**The rule: while joining is on, nobody and nothing else adds contacts to this Resend account.**
+Not by hand, by import, by API, by another tool or by a Resend Automation, which can create
+contacts by itself. The one exception is "We couldn't tell" below.
+
+**To add contacts any other way, or to free places after deleting some:**
+
+1. Set `CONTACTS_COUNTED` to `paused` and deploy the change.
+2. Wait 15 minutes. Joins already under way finish in that time, and Cloudflare can take five
+   minutes to pass a changed setting to storage. Then sign up on the page with your own address. It
+   must say
+   that sign-ups are taking a short break. If not, stop here.
+3. Add or delete the contacts. Wait until an import has finished.
+4. Count every contact in Resend, in all segments, unsubscribed people included. Use the full
+   contact list or an export, not the usage page. Count again a few minutes later. Both counts
+   must match. If in doubt, use the higher number.
+5. Set `CONTACTS_COUNTED` to the time of the last count and the total, and deploy.
+
+Steps 4 and 5 are also how joining is opened for the first time, and how it resumes after
+stopping by itself. Never use a time before the count was made or a guessed total.
+
+**What this can't do.** Nobody can lock the Resend account to one Worker. If someone skips these
+steps and Resend's number is behind as well, the private Worker can't know, and the total can
+pass 950 by as many contacts as were added. The 50 places kept free below Resend's limit of 1,000
+are for that. Once Resend's number catches up, joining stops.
+
 ## When someone needs a hand
 
 - **"We couldn't tell whether you were added."** Look the person up in Resend. If they are missing
-  and want to join, add them there by hand, to this segment and with this topic on. This is also
-  how someone rejoins after their contact was deleted. Their place is already counted.
-- **Add contacts by hand only when needed.** While Resend's count is behind, the private Worker
-  can't tell a contact added by hand from one that joined here.
-- **Places don't free up by themselves.** Deleting contacts doesn't lower the private Worker's own
-  count. If the list ever gets near 950, resetting that count is a small, reviewed change.
-- **Don't change `LINK_KEY` once people have joined.** The fingerprints depend on it, so a new key
+  and want to join, add them by hand, to this segment and with this topic on. No pause is needed:
+  their place is already counted.
+- **"You joined before, but we can't find you."** Their contact was deleted. Add them again with the
+  steps above, because their place may have been freed.
+- **Never change `LINK_KEY` once people have joined.** The fingerprints depend on it, so a new key
   would forget who was already asked for and stop every open link.
 
 ## Sending
@@ -91,9 +123,22 @@ or the finished email would be refused on Thursday.
 - The design is in `src/lib/newsletter-email.mjs`. After changing it, deploy the private Worker
   again. Until then the fingerprints differ and nothing is sent.
 
+## Turning it off and going back
+
+- **To stop:** set `SIGNUPS_OPEN` and `SEND_ENABLED` to `"false"` and `CONTACTS_COUNTED` to `paused`.
+  This stops new work. It does not cancel work already under way: a join or a send that has
+  started can still finish. Wait 15 minutes before relying on it. If an issue may be going out,
+  look in Resend first.
+- **Always keep** the private Worker, its storage and `LINK_KEY`. The storage holds the subscriber
+  fingerprints, the places taken and the record of what was sent. Without them, people could be
+  asked for twice, the limit would be wrong and an issue could go out again.
+- **Never go back to an older version with known faults:** `0e5f324`, `73eb863` or `0eca28e`, or
+  anything before them. Stay switched off and fix forward.
+
 ## Limits and switches
 
 - `DAILY_CAP`: confirmation emails per day, 50. Resend's free plan allows 100 for the whole studio.
+- `CONTACTS_COUNTED` (private) pauses joining. See "Counting contacts".
 - `SIGNUPS_OPEN` (public) and `SEND_ENABLED` (private) are off switches. Both start as `"false"`.
 - GitHub limits anonymous reads. If that blocks the Thursday checks, nothing is sent. The
   optional `GITHUB_READ_TOKEN` raises the limit and needs no access beyond public reading.
