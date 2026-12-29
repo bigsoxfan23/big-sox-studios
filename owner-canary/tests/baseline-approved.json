@@ -4,7 +4,7 @@
  "files": {
   ".github/workflows/validate.yml": {
    "baseBlob": "09ddfb66008557956781927d2caebdec80719215",
-   "approvedBlob": "8edf85e07775fbc45f718587c278d488b8ec9015",
+   "approvedBlob": "1c7d73940dcbb8e8348ed05059770b4bca48b257",
    "changes": [
     {
      "commit": "960a92ea2625850bbc35a11824d59dfdf6506005",
@@ -53,6 +53,12 @@
      "pr": 90,
      "status": "proposed in PR 90, pending independent review and owner approval",
      "subject": "Studio Updates: screen everything a push publishes, keep logs free of content, wrap long text"
+    },
+    {
+     "commit": "181ac8b13b20626c556f18a4d2a343bbe02342c5",
+     "pr": 100,
+     "status": "proposed in PR 100, pending independent review and owner approval",
+     "subject": "Add the newsletter sign-up, confirmation and weekly sender, switched off"
     }
    ]
   },
@@ -70,7 +76,7 @@
   },
   "astro.config.mjs": {
    "baseBlob": "fd9c08736c33366fe256ba64bdd3473e2677c50d",
-   "approvedBlob": "4240e697cf77fd0866e8a7d3acb7f1fdcff333c7",
+   "approvedBlob": "0de1c90e8d8546f65a6f3d3cc33d4f9eda619c56",
    "changes": [
     {
      "commit": "e2c739410c8d87d4e1d2ba6cf57b7a04d27c7658",
@@ -83,6 +89,12 @@
      "pr": 36,
      "status": "merged to main",
      "subject": "fix(task11b): correct Astro canonical site for production"
+    },
+    {
+     "commit": "181ac8b13b20626c556f18a4d2a343bbe02342c5",
+     "pr": 100,
+     "status": "proposed in PR 100, pending independent review and owner approval",
+     "subject": "Add the newsletter sign-up, confirmation and weekly sender, switched off"
     }
    ]
   },
@@ -538,7 +550,7 @@
   },
   "package.json": {
    "baseBlob": "245adc4eddbf1f12a6e125a9e130bc07e884e265",
-   "approvedBlob": "70b1c0bd9cc1017160ce957d0c2f4fa1cb62d885",
+   "approvedBlob": "08b51f58d14f639d1b1f13d65a03c1c7db91e8df",
    "changes": [
     {
      "commit": "e2c739410c8d87d4e1d2ba6cf57b7a04d27c7658",
@@ -581,12 +593,18 @@
      "pr": 89,
      "status": "pending merge in PR 89",
      "subject": "fix(deps): use css-select 7 with domutils 4 instead of forcing domutils under css-select 6"
+    },
+    {
+     "commit": "181ac8b13b20626c556f18a4d2a343bbe02342c5",
+     "pr": 100,
+     "status": "proposed in PR 100, pending independent review and owner approval",
+     "subject": "Add the newsletter sign-up, confirmation and weekly sender, switched off"
     }
    ]
   },
   "public/admin/config.yml": {
    "baseBlob": "1393eff44738316774a9d660293998b12f6097e7",
-   "approvedBlob": "41f59454aa603e855bd01dff0891ddbe32773204",
+   "approvedBlob": "633eabdc2bc184744b846c3246ff48cf321915dc",
    "changes": [
     {
      "commit": "6d87d8401947557ff709ae759463c28200751205",
@@ -611,6 +629,12 @@
      "pr": 95,
      "status": "merged to main",
      "subject": "Add the 3D office tour and link it from the homepage"
+    },
+    {
+     "commit": "a5a4b4a22a6128d605634d9adc7b2a1f73448646",
+     "pr": 100,
+     "status": "proposed in PR 100, pending independent review and owner approval",
+     "subject": "Add The Sock Drawer's email design, archive pages and Thursday feed"
     }
    ]
   },
@@ -694,7 +718,7 @@
   },
   "src/content.config.ts": {
    "baseBlob": "44fa657ae10e54fb6f636d25d0eefd5c42f0c1df",
-   "approvedBlob": "7c8f20c3a2a442b6bcdb6a47928b3a60b3f3f8a9",
+   "approvedBlob": "9a32879c2ed7772ccfcc73f6588b45842780a4f9",
    "changes": [
     {
      "commit": "6d87d8401947557ff709ae759463c28200751205",
@@ -713,6 +737,12 @@
      "pr": 90,
      "status": "proposed in PR 90, pending independent review and owner approval",
      "subject": "Studio Updates: screen everything a push publishes, keep logs free of content, wrap long text"
+    },
+    {
+     "commit": "a5a4b4a22a6128d605634d9adc7b2a1f73448646",
+     "pr": 100,
+     "status": "proposed in PR 100, pending independent review and owner approval",
+     "subject": "Add The Sock Drawer's email design, archive pages and Thursday feed"
     }
    ]
   },
@@ -857,6 +887,24 @@
      "pr": 36,
      "status": "merged to main",
      "subject": "feat(members): activate reviewed daily retention cron before public intake"
+    }
+   ]
+  },
+  "src/pages/newsletter.astro": {
+   "baseBlob": "8ee6f4e40da6abed14ff016a7a837ecd1b3da5ef",
+   "approvedBlob": "344c8dadbefc31b1d77029452fe57bbc6fbc777d",
+   "changes": [
+    {
+     "commit": "181ac8b13b20626c556f18a4d2a343bbe02342c5",
+     "pr": 100,
+     "status": "proposed in PR 100, pending independent review and owner approval",
+     "subject": "Add the newsletter sign-up, confirmation and weekly sender, switched off"
+    },
+    {
+     "commit": "a5a4b4a22a6128d605634d9adc7b2a1f73448646",
+     "pr": 100,
+     "status": "proposed in PR 100, pending independent review and owner approval",
+     "subject": "Add The Sock Drawer's email design, archive pages and Thursday feed"
     }
    ]
   }
