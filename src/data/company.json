@@ -58,7 +58,7 @@
         },
         {
           "employee": "trace",
-          "role": "Home Guardian · Pre-Hire"
+          "role": "Home Guardian"
         }
       ],
       "groups": [
@@ -189,12 +189,12 @@
       "id": "trace",
       "name": "Trace",
       "title": "Home Guardian",
-      "role": "Planned Monitoring",
+      "role": "Monitoring (in development)",
       "department": "Agent Operations & Smart Systems",
-      "status": "PRE-HIRE",
+      "status": "ONBOARDING",
       "monogram": "TR",
       "photo": "/media/employees/trace.webp",
-      "description": "Planned future employee; not operational yet. Intended to monitor smart-home health and diagnose failures. Porter builds; Trace watches."
+      "description": "Trace is onboarding as Big Sox Studios' Home Guardian. She is being developed to monitor smart-home health, identify problems, and help diagnose failures. Porter builds; Trace watches."
     },
     {
       "id": "sarah",
