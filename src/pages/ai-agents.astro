@@ -27,21 +27,13 @@ const agentRows = [
       </div>
 
       <nav class="floor-roster" aria-label="Jump to an agent profile">
-        <a href="#agent-otto">
-          <span class="agent-name">Otto</span>
-          <span class="agent-role">Infrastructure Operator</span>
-          <span class="roster-status active">ACTIVE</span>
-        </a>
-        <a href="#agent-porter">
-          <span class="agent-name">Porter</span>
-          <span class="agent-role">Home Assistant Builder</span>
-          <span class="roster-status active">ACTIVE</span>
-        </a>
-        <a href="#agent-trace">
-          <span class="agent-name">Trace</span>
-          <span class="agent-role">Home Guardian</span>
-          <span class="roster-status pre-hire">PRE-HIRE</span>
-        </a>
+        {agentRows.map(({ employee }) => (
+          <a href={`#agent-${employee.id}`}>
+            <span class="agent-name">{employee.name}</span>
+            <span class="agent-role">{employee.title}</span>
+            <span class:list={['roster-status', employee.status.toLowerCase().replace(/[^a-z]+/g, '-')]}>{employee.status}</span>
+          </a>
+        ))}
       </nav>
 
       <p>Three roles. Separate permissions. Zero plans for a robot uprising.</p>
@@ -97,7 +89,7 @@ const agentRows = [
 
       <article class="relationship-node future">
         <span class="node-index">03</span>
-        <p class="node-kicker">Guardian · coming soon</p>
+        <p class="node-kicker">Guardian · onboarding</p>
         <h3>Trace</h3>
         <p>{agents.relationship.trace}</p>
       </article>
@@ -168,4 +160,5 @@ const agentRows = [
 
 @media(max-width:62rem){.agents-hero{grid-template-columns:1fr}.floor-status{max-width:34rem}.relationship-board{grid-template-columns:1fr}.relationship-arrow{transform:rotate(90deg)}.relationship-link{min-width:0}.relationship-link>span{transform:rotate(90deg)}.definition-panel{grid-template-columns:1fr}}
 @media(max-width:48rem){.agents-hero{padding-bottom:4rem}.agents-hero h1{font-size:clamp(4.2rem,20vw,7rem)}.section-heading{grid-template-columns:1fr;gap:1rem}.floor-roster a{grid-template-columns:5rem minmax(0,1fr) 6.5rem;gap:.55rem;padding:.72rem .35rem}.agent-name{font-size:1rem}.agent-role{font-size:.64rem}.roster-status{font-size:.52rem}.floor-status>p{margin-top:.35rem;padding-top:.55rem}.relationship-board{padding:.7rem}.definition-panel{padding:1.2rem}}
+@media(max-width:30rem){.agents-hero{grid-template-columns:minmax(0,1fr)}.agents-hero h1{font-size:clamp(2.9rem,15vw,4.2rem)}}
 </style>

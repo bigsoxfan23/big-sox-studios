@@ -919,6 +919,54 @@
      "subject": "Add The Sock Drawer's email design, archive pages and Thursday feed"
     }
    ]
+  },
+  "src/data/company.json": {
+   "baseBlob": "c9a45f63493498120855ab5078e8e7fd5af5f14d",
+   "approvedBlob": "887ce2c934fffb2c5202b48773ba36168e6a4a68",
+   "changes": [
+    {
+     "commit": "61bafd1e544589ba569fd167f9d88bb9b6a0264e",
+     "pr": 101,
+     "status": "proposed in PR 101, pending owner approval",
+     "subject": "Update Trace employee status to onboarding"
+    }
+   ]
+  },
+  "src/data/agents.json": {
+   "baseBlob": "060595656a0f623f8b0e095b210158900a3594c6",
+   "approvedBlob": "34c227ecb4330d7513ce2f7c24d580f9f980aae7",
+   "changes": [
+    {
+     "commit": "61bafd1e544589ba569fd167f9d88bb9b6a0264e",
+     "pr": 101,
+     "status": "proposed in PR 101, pending owner approval",
+     "subject": "Update Trace employee status to onboarding"
+    }
+   ]
+  },
+  "src/pages/about.astro": {
+   "baseBlob": "3d797bb2a0b8651dbd9c5c6483b039a9e6112a7f",
+   "approvedBlob": "c2c03cbc27872106f0d63b81db1a82ec05ff69e0",
+   "changes": [
+    {
+     "commit": "61bafd1e544589ba569fd167f9d88bb9b6a0264e",
+     "pr": 101,
+     "status": "proposed in PR 101, pending owner approval",
+     "subject": "Update Trace employee status to onboarding"
+    }
+   ]
+  },
+  "src/pages/ai-agents.astro": {
+   "baseBlob": "50f904087d0aee19c18bd464eba6cc4b35a8d937",
+   "approvedBlob": "b5b32f7669f21395dd9567cb24040c3fce6800b3",
+   "changes": [
+    {
+     "commit": "61bafd1e544589ba569fd167f9d88bb9b6a0264e",
+     "pr": 101,
+     "status": "proposed in PR 101, pending owner approval",
+     "subject": "Update Trace employee status to onboarding"
+    }
+   ]
   }
  }
 }

@@ -50,25 +50,25 @@
       "personality": "Porter measures twice, backs up three times, and would really prefer you not unplug the hub halfway through."
     },
     "trace": {
-      "hook": "Future smart-home watchdog. She has a name, a job description, and absolutely no permission to touch anything yet.",
+      "hook": "Smart-home watchdog in onboarding. She is practicing the art of noticing when things go wrong.",
       "capabilities": [
-        "Monitoring",
-        "Diagnosis",
-        "Health checks",
+        "Monitoring (in development)",
+        "Planned diagnosis",
+        "Planned health checks",
         "Future remediation"
       ],
-      "job": "Trace is planned as the Home Guardian: the agent that watches the smart home rather than building it.",
+      "job": "Trace is onboarding as the Home Guardian: the agent being developed to watch the smart home rather than build it.",
       "why": "A smart home isn't especially smart if something quietly breaks on Tuesday and nobody discovers it until Friday.",
       "examples": [
-        "Monitor Home Assistant and smart-home health.",
-        "Notice unusual failures or degraded behavior.",
-        "Help diagnose what went wrong.",
-        "Connect symptoms across devices and systems.",
-        "Eventually support carefully bounded remediation where that is safe and appropriate."
+        "Planned: monitor Home Assistant and smart-home health.",
+        "Planned: notice unusual failures or degraded behavior.",
+        "Planned: help diagnose what went wrong.",
+        "Planned: connect symptoms across devices and systems.",
+        "Future: support carefully bounded remediation only after separate review and approval."
       ],
-      "boundaries": "Trace is not built yet. She does not currently monitor, diagnose, or remediate anything, and the future version is intended to stay within carefully defined permissions and operational boundaries.",
-      "current": "Pre-hire. Trace is planned, not operational, and her monitoring/remediation capabilities are future work.",
-      "personality": "Trace hasn't started work yet, which technically gives her the best incident record in the company."
+      "boundaries": "Trace begins with carefully bounded observation and monitoring. Changes to home systems and expanded capabilities require separate approval and verification. She is not yet operational.",
+      "current": "Onboarding. Trace is actively being developed and tested. Her initial focus is read-only smart-home monitoring, and she is not yet operational.",
+      "personality": "Trace is onboarding and has already scheduled a review of the onboarding process."
     }
   },
   "relationship": {
@@ -76,7 +76,7 @@
     "intro": "Their jobs overlap enough to cooperate, but their responsibilities and permissions stay deliberately separate.",
     "otto": "Runs and verifies the infrastructure underneath the operation.",
     "porter": "Builds and changes things inside Home Assistant.",
-    "trace": "Will watch, diagnose, and eventually help respond when the smart home misbehaves.",
+    "trace": "In onboarding for read-only monitoring, with diagnosis and carefully bounded response planned for later.",
     "motto": "Porter builds. Trace watches."
   }
 }
