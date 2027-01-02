@@ -604,7 +604,7 @@
   },
   "public/admin/config.yml": {
    "baseBlob": "1393eff44738316774a9d660293998b12f6097e7",
-   "approvedBlob": "d02ad056d69275771164f71d2b14d37b83939550",
+   "approvedBlob": "4d12ec90f39a8877d36b1aab6ecba4ed22d5e02c",
    "changes": [
     {
      "commit": "6d87d8401947557ff709ae759463c28200751205",
@@ -641,6 +641,12 @@
      "pr": 100,
      "status": "proposed in PR 100, pending independent review and owner approval",
      "subject": "Newsletter: prove confirmation, use links once, hold the contact limit and lock approved issues"
+    },
+    {
+     "commit": "b5570bdd6476866996e898793a1fe4bf0775dfea",
+     "pr": 102,
+     "status": "owner approved in PR 102",
+     "subject": "Clarify studio identity and tell the Big Sox story"
     }
    ]
   },
@@ -658,7 +664,7 @@
   },
   "src/components/SiteFooter.astro": {
    "baseBlob": "43da94a876e5975df792cbee4f19b947a80189f7",
-   "approvedBlob": "24044003a421d47b8dce27f4d813c85e9bdf5dab",
+   "approvedBlob": "654f4888738a28ab2b90f3005ba8ac3c5009588f",
    "changes": [
     {
      "commit": "6d87d8401947557ff709ae759463c28200751205",
@@ -671,12 +677,18 @@
      "pr": 95,
      "status": "merged to main",
      "subject": "Add the 3D office tour and link it from the homepage"
+    },
+    {
+     "commit": "b5570bdd6476866996e898793a1fe4bf0775dfea",
+     "pr": 102,
+     "status": "owner approved in PR 102",
+     "subject": "Clarify studio identity and tell the Big Sox story"
     }
    ]
   },
   "src/components/SiteHeader.astro": {
    "baseBlob": "c9c0a5391eb8c702a993ac3a3fc0c7f19feb5e4b",
-   "approvedBlob": "d8a87c72c3fd871defca5a73c5e2420686b67308",
+   "approvedBlob": "ec4caa0cb34b1a7458a013739d45945b9a2fc256",
    "changes": [
     {
      "commit": "960a92ea2625850bbc35a11824d59dfdf6506005",
@@ -707,6 +719,12 @@
      "pr": 95,
      "status": "merged to main",
      "subject": "Add the 3D office tour and link it from the homepage"
+    },
+    {
+     "commit": "b5570bdd6476866996e898793a1fe4bf0775dfea",
+     "pr": 102,
+     "status": "owner approved in PR 102",
+     "subject": "Clarify studio identity and tell the Big Sox story"
     }
    ]
   },
@@ -760,7 +778,7 @@
   },
   "src/data/home.json": {
    "baseBlob": "b2260a3bbed910a9a991d1cff93fd2d6d465e957",
-   "approvedBlob": "9647eebf5498c7bd4ec6ae94c0b4d9e2e9e6643e",
+   "approvedBlob": "381e1fafad3f261114ea98956a3824bdf9e35e84",
    "changes": [
     {
      "commit": "6d87d8401947557ff709ae759463c28200751205",
@@ -779,30 +797,48 @@
      "pr": 95,
      "status": "merged to main",
      "subject": "Add the 3D office tour and link it from the homepage"
+    },
+    {
+     "commit": "b5570bdd6476866996e898793a1fe4bf0775dfea",
+     "pr": 102,
+     "status": "owner approved in PR 102",
+     "subject": "Clarify studio identity and tell the Big Sox story"
     }
    ]
   },
   "src/data/newsletter.json": {
    "baseBlob": "5b3a2d3eb2c49a926eccfa971c5d73a5cf342efc",
-   "approvedBlob": "57ff93cc79b79293ce3252b3be7db596756ebef1",
+   "approvedBlob": "668249241ca07e0316d85c994359e6b3dfea106f",
    "changes": [
     {
      "commit": "23c3fca3a47f4b16da921a1a27424b8d56c2b59a",
      "pr": 91,
      "status": "proposed in PR 91, pending owner approval",
      "subject": "Homepage: put public work first and make every status honest"
+    },
+    {
+     "commit": "b5570bdd6476866996e898793a1fe4bf0775dfea",
+     "pr": 102,
+     "status": "owner approved in PR 102",
+     "subject": "Clarify studio identity and tell the Big Sox story"
     }
    ]
   },
   "src/data/seo.json": {
    "baseBlob": "807c2903321533c021442ee0ad3484200a3eb797",
-   "approvedBlob": "df25a1a1216b9b45be82b024be22d4b0c6a5834a",
+   "approvedBlob": "b8f7809e19fbea17cb196b56dcaa6707a2440e08",
    "changes": [
     {
      "commit": "6d87d8401947557ff709ae759463c28200751205",
      "pr": 90,
      "status": "proposed in PR 90, pending independent review and owner approval",
      "subject": "Add Studio Updates: What's New, /updates/ archive, CMS collection and content checks"
+    },
+    {
+     "commit": "b5570bdd6476866996e898793a1fe4bf0775dfea",
+     "pr": 102,
+     "status": "owner approved in PR 102",
+     "subject": "Clarify studio identity and tell the Big Sox story"
     }
    ]
   },
@@ -820,7 +856,7 @@
   },
   "src/pages/index.astro": {
    "baseBlob": "aa473607386fb9fd4502d5aee70e90b2f801e227",
-   "approvedBlob": "448a894f631bf3638b51b796060c4fe555fee87f",
+   "approvedBlob": "9144151e8c9663686b59249eb2a53ef57867e49d",
    "changes": [
     {
      "commit": "6d87d8401947557ff709ae759463c28200751205",
@@ -845,12 +881,18 @@
      "pr": 95,
      "status": "merged to main",
      "subject": "Add the 3D office tour and link it from the homepage"
+    },
+    {
+     "commit": "b5570bdd6476866996e898793a1fe4bf0775dfea",
+     "pr": 102,
+     "status": "owner approved in PR 102",
+     "subject": "Clarify studio identity and tell the Big Sox story"
     }
    ]
   },
   "src/pages/members.astro": {
    "baseBlob": "a1476d919c6ea9bc5dcc3e67cb83e4db0a5892a8",
-   "approvedBlob": "fb08bb034ffc2b73000781ed7dbf55c2ed1637af",
+   "approvedBlob": "fdb4cf76993bb0294b9097b1e7689063427598bf",
    "changes": [
     {
      "commit": "e2c739410c8d87d4e1d2ba6cf57b7a04d27c7658",
@@ -863,6 +905,12 @@
      "pr": 83,
      "status": "merged to main",
      "subject": "content(task12): invite-only members wording and Member Sign In link"
+    },
+    {
+     "commit": "b5570bdd6476866996e898793a1fe4bf0775dfea",
+     "pr": 102,
+     "status": "owner approved in PR 102",
+     "subject": "Clarify studio identity and tell the Big Sox story"
     }
    ]
   },
@@ -904,7 +952,7 @@
   },
   "src/pages/newsletter.astro": {
    "baseBlob": "8ee6f4e40da6abed14ff016a7a837ecd1b3da5ef",
-   "approvedBlob": "344c8dadbefc31b1d77029452fe57bbc6fbc777d",
+   "approvedBlob": "a179b80550141930e721be3109b99d81de5805d2",
    "changes": [
     {
      "commit": "181ac8b13b20626c556f18a4d2a343bbe02342c5",
@@ -917,54 +965,192 @@
      "pr": 100,
      "status": "proposed in PR 100, pending independent review and owner approval",
      "subject": "Add The Sock Drawer's email design, archive pages and Thursday feed"
+    },
+    {
+     "commit": "b5570bdd6476866996e898793a1fe4bf0775dfea",
+     "pr": 102,
+     "status": "owner approved in PR 102",
+     "subject": "Clarify studio identity and tell the Big Sox story"
     }
    ]
   },
   "src/data/company.json": {
    "baseBlob": "c9a45f63493498120855ab5078e8e7fd5af5f14d",
-   "approvedBlob": "887ce2c934fffb2c5202b48773ba36168e6a4a68",
+   "approvedBlob": "63a874141cbf591b32605e9b7eeaadb581bf4492",
    "changes": [
     {
      "commit": "61bafd1e544589ba569fd167f9d88bb9b6a0264e",
      "pr": 101,
      "status": "proposed in PR 101, pending owner approval",
      "subject": "Update Trace employee status to onboarding"
+    },
+    {
+     "commit": "b5570bdd6476866996e898793a1fe4bf0775dfea",
+     "pr": 102,
+     "status": "owner approved in PR 102",
+     "subject": "Clarify studio identity and tell the Big Sox story"
     }
    ]
   },
   "src/data/agents.json": {
    "baseBlob": "060595656a0f623f8b0e095b210158900a3594c6",
-   "approvedBlob": "34c227ecb4330d7513ce2f7c24d580f9f980aae7",
+   "approvedBlob": "85065ea200707498d8c7256eac5173d73477b320",
    "changes": [
     {
      "commit": "61bafd1e544589ba569fd167f9d88bb9b6a0264e",
      "pr": 101,
      "status": "proposed in PR 101, pending owner approval",
      "subject": "Update Trace employee status to onboarding"
+    },
+    {
+     "commit": "b5570bdd6476866996e898793a1fe4bf0775dfea",
+     "pr": 102,
+     "status": "owner approved in PR 102",
+     "subject": "Clarify studio identity and tell the Big Sox story"
     }
    ]
   },
   "src/pages/about.astro": {
    "baseBlob": "3d797bb2a0b8651dbd9c5c6483b039a9e6112a7f",
-   "approvedBlob": "c2c03cbc27872106f0d63b81db1a82ec05ff69e0",
+   "approvedBlob": "3d8827bb6b2eef848f83201159206c26fd767073",
    "changes": [
     {
      "commit": "61bafd1e544589ba569fd167f9d88bb9b6a0264e",
      "pr": 101,
      "status": "proposed in PR 101, pending owner approval",
      "subject": "Update Trace employee status to onboarding"
+    },
+    {
+     "commit": "b5570bdd6476866996e898793a1fe4bf0775dfea",
+     "pr": 102,
+     "status": "owner approved in PR 102",
+     "subject": "Clarify studio identity and tell the Big Sox story"
     }
    ]
   },
   "src/pages/ai-agents.astro": {
    "baseBlob": "50f904087d0aee19c18bd464eba6cc4b35a8d937",
-   "approvedBlob": "b5b32f7669f21395dd9567cb24040c3fce6800b3",
+   "approvedBlob": "ff1e7f8e873375b5be0c3265fd2f7291b1ab3491",
    "changes": [
     {
      "commit": "61bafd1e544589ba569fd167f9d88bb9b6a0264e",
      "pr": 101,
      "status": "proposed in PR 101, pending owner approval",
      "subject": "Update Trace employee status to onboarding"
+    },
+    {
+     "commit": "b5570bdd6476866996e898793a1fe4bf0775dfea",
+     "pr": 102,
+     "status": "owner approved in PR 102",
+     "subject": "Clarify studio identity and tell the Big Sox story"
+    }
+   ]
+  },
+  "src/content/projects/big-sox-studios-website.md": {
+   "baseBlob": "02b507ebcc05bc4f5a48b93f1552670abad6de33",
+   "approvedBlob": "0432a6692ecec152abf4843582cd4115f43ce11a",
+   "changes": [
+    {
+     "commit": "b5570bdd6476866996e898793a1fe4bf0775dfea",
+     "pr": 102,
+     "status": "owner approved in PR 102",
+     "subject": "Clarify studio identity and tell the Big Sox story"
+    }
+   ]
+  },
+  "src/content/projects/gta-iv-companion-app.md": {
+   "baseBlob": "be24f7dc3a0778163a4084fe563b5a0d05437fca",
+   "approvedBlob": "82fba324b79b06834016832d06e0ef77c76203c8",
+   "changes": [
+    {
+     "commit": "b5570bdd6476866996e898793a1fe4bf0775dfea",
+     "pr": 102,
+     "status": "owner approved in PR 102",
+     "subject": "Clarify studio identity and tell the Big Sox story"
+    }
+   ]
+  },
+  "src/content/projects/ha-builder-home-guardian.md": {
+   "baseBlob": "66ee3475a9e0ae5435b15c2aae3eb98d2f753af3",
+   "approvedBlob": "a050abb1de951d977d754f36ee99df54f4377720",
+   "changes": [
+    {
+     "commit": "b5570bdd6476866996e898793a1fe4bf0775dfea",
+     "pr": 102,
+     "status": "owner approved in PR 102",
+     "subject": "Clarify studio identity and tell the Big Sox story"
+    }
+   ]
+  },
+  "src/content/projects/multi-ai-council.md": {
+   "baseBlob": "1030401ca584c8452bf676a5b3187150c004e0b4",
+   "approvedBlob": "a5c949b8fd451c04c39666534bfbcb4656dcf9eb",
+   "changes": [
+    {
+     "commit": "b5570bdd6476866996e898793a1fe4bf0775dfea",
+     "pr": 102,
+     "status": "owner approved in PR 102",
+     "subject": "Clarify studio identity and tell the Big Sox story"
+    }
+   ]
+  },
+  "src/content/projects/otto-ai-operations.md": {
+   "baseBlob": "e4931f971bfd1e877adddcdf689125962bd0c57f",
+   "approvedBlob": "de73645aea7715d2c797921b19be1d70f939b3ec",
+   "changes": [
+    {
+     "commit": "b5570bdd6476866996e898793a1fe4bf0775dfea",
+     "pr": 102,
+     "status": "owner approved in PR 102",
+     "subject": "Clarify studio identity and tell the Big Sox story"
+    }
+   ]
+  },
+  "src/content/projects/studio-home-lab.md": {
+   "baseBlob": "c7865fdcbbadaab73d039740e5f3ed9ad16301c4",
+   "approvedBlob": "330b4baf8d00ffffecd6c13d5a33194619e4fdee",
+   "changes": [
+    {
+     "commit": "b5570bdd6476866996e898793a1fe4bf0775dfea",
+     "pr": 102,
+     "status": "owner approved in PR 102",
+     "subject": "Clarify studio identity and tell the Big Sox story"
+    }
+   ]
+  },
+  "src/data/about.json": {
+   "baseBlob": "70f24308ed223427a58a05dee4f53d66c123cc54",
+   "approvedBlob": "f6e74f4b9f926fe34c354e1884f6ab2648df4aa0",
+   "changes": [
+    {
+     "commit": "b5570bdd6476866996e898793a1fe4bf0775dfea",
+     "pr": 102,
+     "status": "owner approved in PR 102",
+     "subject": "Clarify studio identity and tell the Big Sox story"
+    }
+   ]
+  },
+  "src/pages/austin-favorites.astro": {
+   "baseBlob": "7fd4cb51df64760756d846d1b1ca149060cd7713",
+   "approvedBlob": "fb25117d32eee69dc949ddc6d43d3358e3a82168",
+   "changes": [
+    {
+     "commit": "b5570bdd6476866996e898793a1fe4bf0775dfea",
+     "pr": 102,
+     "status": "owner approved in PR 102",
+     "subject": "Clarify studio identity and tell the Big Sox story"
+    }
+   ]
+  },
+  "src/pages/projects.astro": {
+   "baseBlob": "d44b27496a160798ae914a9ee4fd547e80cd2a79",
+   "approvedBlob": "4a4bf30d7d12c5b440e587e271453ed438743c9e",
+   "changes": [
+    {
+     "commit": "b5570bdd6476866996e898793a1fe4bf0775dfea",
+     "pr": 102,
+     "status": "owner approved in PR 102",
+     "subject": "Clarify studio identity and tell the Big Sox story"
     }
    ]
   }
