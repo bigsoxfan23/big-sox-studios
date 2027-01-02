@@ -550,7 +550,7 @@
   },
   "package.json": {
    "baseBlob": "245adc4eddbf1f12a6e125a9e130bc07e884e265",
-   "approvedBlob": "08b51f58d14f639d1b1f13d65a03c1c7db91e8df",
+   "approvedBlob": "8bda3f5c3f8ba9d7dfdb0cd8bb29a2a5c4ae1f13",
    "changes": [
     {
      "commit": "e2c739410c8d87d4e1d2ba6cf57b7a04d27c7658",
@@ -599,6 +599,12 @@
      "pr": 100,
      "status": "proposed in PR 100, pending independent review and owner approval",
      "subject": "Add the newsletter sign-up, confirmation and weekly sender, switched off"
+    },
+    {
+     "commit": "010e34efdf14d61217918d8521f1b4e2d51eb2f1",
+     "pr": 103,
+     "status": "owner approved in PR 103",
+     "subject": "Use first names only on the public site"
     }
    ]
   },
@@ -976,7 +982,7 @@
   },
   "src/data/company.json": {
    "baseBlob": "c9a45f63493498120855ab5078e8e7fd5af5f14d",
-   "approvedBlob": "63a874141cbf591b32605e9b7eeaadb581bf4492",
+   "approvedBlob": "f646ab5efbc7f8c59ee316e00ac6e58a73df32d1",
    "changes": [
     {
      "commit": "61bafd1e544589ba569fd167f9d88bb9b6a0264e",
@@ -989,6 +995,12 @@
      "pr": 102,
      "status": "owner approved in PR 102",
      "subject": "Clarify studio identity and tell the Big Sox story"
+    },
+    {
+     "commit": "010e34efdf14d61217918d8521f1b4e2d51eb2f1",
+     "pr": 103,
+     "status": "owner approved in PR 103",
+     "subject": "Use first names only on the public site"
     }
    ]
   },
@@ -1120,13 +1132,25 @@
   },
   "src/data/about.json": {
    "baseBlob": "70f24308ed223427a58a05dee4f53d66c123cc54",
-   "approvedBlob": "f6e74f4b9f926fe34c354e1884f6ab2648df4aa0",
+   "approvedBlob": "8ca53860fe019e4992024689aa101865d951a824",
    "changes": [
     {
      "commit": "b5570bdd6476866996e898793a1fe4bf0775dfea",
      "pr": 102,
      "status": "owner approved in PR 102",
      "subject": "Clarify studio identity and tell the Big Sox story"
+    },
+    {
+     "commit": "010e34efdf14d61217918d8521f1b4e2d51eb2f1",
+     "pr": 103,
+     "status": "owner approved in PR 103",
+     "subject": "Use first names only on the public site"
+    },
+    {
+     "commit": "d0e0171bf465bce65c02c50ebb281e72b91423e9",
+     "pr": 103,
+     "status": "owner approved in PR 103",
+     "subject": "Remove the location from the About introduction"
     }
    ]
   },
@@ -1151,6 +1175,18 @@
      "pr": 102,
      "status": "owner approved in PR 102",
      "subject": "Clarify studio identity and tell the Big Sox story"
+    }
+   ]
+  },
+  "public/projects/placeholders/server.svg": {
+   "baseBlob": "f011d2f669db0b35112fa571511ce8c4d3bfe8c6",
+   "approvedBlob": "9cc87a7b53aef825c7734b603e17c5ad5c216f9c",
+   "changes": [
+    {
+     "commit": "010e34efdf14d61217918d8521f1b4e2d51eb2f1",
+     "pr": 103,
+     "status": "owner approved in PR 103",
+     "subject": "Use first names only on the public site"
     }
    ]
   }

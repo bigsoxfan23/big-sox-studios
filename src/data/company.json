@@ -143,12 +143,12 @@
   "employees": [
     {
       "id": "greg",
-      "name": "Greg Fridman",
+      "name": "Greg",
       "title": "CEO",
       "role": "Founder / Owner",
       "department": "Leadership",
       "status": "ACTIVE",
-      "monogram": "GF",
+      "monogram": "G",
       "photo": "",
       "description": "Founder, owner, developer, curator, and final decision-maker for Big Sox Studios."
     },
