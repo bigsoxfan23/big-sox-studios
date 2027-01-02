@@ -603,7 +603,7 @@
     {
      "commit": "010e34efdf14d61217918d8521f1b4e2d51eb2f1",
      "pr": 103,
-     "status": "proposed in PR 103, pending owner approval",
+     "status": "owner approved in PR 103",
      "subject": "Use first names only on the public site"
     }
    ]
@@ -999,7 +999,7 @@
     {
      "commit": "010e34efdf14d61217918d8521f1b4e2d51eb2f1",
      "pr": 103,
-     "status": "proposed in PR 103, pending owner approval",
+     "status": "owner approved in PR 103",
      "subject": "Use first names only on the public site"
     }
    ]
@@ -1132,7 +1132,7 @@
   },
   "src/data/about.json": {
    "baseBlob": "70f24308ed223427a58a05dee4f53d66c123cc54",
-   "approvedBlob": "323b96c30ac0a09dab22b63426986aeea46ba094",
+   "approvedBlob": "8ca53860fe019e4992024689aa101865d951a824",
    "changes": [
     {
      "commit": "b5570bdd6476866996e898793a1fe4bf0775dfea",
@@ -1143,8 +1143,14 @@
     {
      "commit": "010e34efdf14d61217918d8521f1b4e2d51eb2f1",
      "pr": 103,
-     "status": "proposed in PR 103, pending owner approval",
+     "status": "owner approved in PR 103",
      "subject": "Use first names only on the public site"
+    },
+    {
+     "commit": "d0e0171bf465bce65c02c50ebb281e72b91423e9",
+     "pr": 103,
+     "status": "owner approved in PR 103",
+     "subject": "Remove the location from the About introduction"
     }
    ]
   },
@@ -1179,7 +1185,7 @@
     {
      "commit": "010e34efdf14d61217918d8521f1b4e2d51eb2f1",
      "pr": 103,
-     "status": "proposed in PR 103, pending owner approval",
+     "status": "owner approved in PR 103",
      "subject": "Use first names only on the public site"
     }
    ]
