@@ -3,7 +3,7 @@ title: "HA Builder & Home Guardian"
 slug: "ha-builder-home-guardian"
 category: "Smart Home"
 status: "In Progress"
-summary: "A pair of Home Assistant-focused agents for safer configuration work and proactive home-system awareness."
+summary: "Porter builds smart-home automations today; Trace is being developed to watch for problems. Together they explore how AI can make everyday home technology more useful."
 heroMedia:
   src: "/projects/placeholders/home.svg"
   alt: "Abstract smart-home illustration representing HA Builder and Home Guardian"

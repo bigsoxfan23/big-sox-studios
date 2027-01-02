@@ -1,21 +1,21 @@
 {
   "siteTitle": "Big Sox Studios",
-  "defaultDescription": "Projects, experiments, and useful ideas across AI, travel, tech, and everyday life.",
+  "defaultDescription": "An independent creative technology studio in Austin, Texas, building personal software, games, AI tools and smart-home projects.",
   "home": {
     "title": "Big Sox Studios",
-    "description": "Projects, experiments, and useful ideas across AI, travel, tech, and everyday life."
+    "description": "An independent creative technology studio in Austin, Texas, building personal software, games, AI tools and smart-home projects."
   },
   "projects": {
     "title": "Projects",
-    "description": "Projects, experiments, and useful things taking shape at Big Sox Studios."
+    "description": "Explore personal software, games, AI tools and smart-home experiments from Big Sox Studios."
   },
   "about": {
     "title": "About",
-    "description": "The people, interests, curiosity, and ideas behind Big Sox Studios."
+    "description": "Meet Greg, Sarah and the real AI assistants behind Big Sox Studios’ playful fictional corporate universe."
   },
   "newsletter": {
     "title": "Newsletter",
-    "description": "Occasional notes when there is something from Big Sox Studios worth sharing."
+    "description": "The Sock Drawer: short, playful studio news about projects, experiments and ideas."
   },
   "updates": {
     "title": "Studio Updates",
@@ -23,6 +23,6 @@
   },
   "agents": {
     "title": "AI Agents",
-    "description": "Meet Otto, Porter, and Trace—the purpose-built AI agents behind Big Sox Studios infrastructure and smart-home operations."
+    "description": "Meet Otto, Porter and Trace, the real AI assistants for server and smart-home technology at Big Sox Studios."
   }
 }

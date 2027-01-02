@@ -32,12 +32,12 @@ singletons:
       - { label: Brand Line 2, name: brandLine2, widget: string }
       - { label: Hero Statement, name: statement, widget: string }
       - { label: Hero Description, name: lede, widget: text }
-      - { label: Explore Link, name: exploreLink, widget: string }
+      - { label: Projects Hero Button, name: exploreLink, widget: string }
       - label: Office Tour Banner
         name: tour
         widget: object
         fields:
-          - { label: Hero Button, name: button, widget: string }
+          - { label: Tour Card Button, name: button, widget: string }
           - { label: Title, name: title, widget: string }
           - { label: Description, name: copy, widget: text }
           - { label: Link Label, name: action, widget: string }

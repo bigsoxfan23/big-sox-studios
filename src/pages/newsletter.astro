@@ -10,11 +10,11 @@ const issues = await getIssues();
 const open = /^[A-Za-z0-9_-]{10,100}$/.test(sitekey) && !/^(?:REPLACE|PLACEHOLDER)/i.test(sitekey);
 ---
 {!open ? <PlaceholderPage title={newsletter.title} description={newsletter.description} placeholder={newsletter.placeholder} metaTitle={seo.newsletter.title} metaDescription={seo.newsletter.description} /> :
-<BaseLayout title="The Sock Drawer" description="A short, funny weekly email from Big Sox Studios.">
+<BaseLayout title="The Sock Drawer" description="A short, playful weekly email about Big Sox Studios projects, experiments and ideas.">
   <section class="container drawer" aria-labelledby="drawer-title">
     <p class="eyebrow">Big Sox Studios newsletter</p>
     <h1 id="drawer-title">The Sock Drawer</h1>
-    <p class="lede">What happened at the studio this week, told less seriously than it deserves. About once a week, one page at most.</p>
+    <p class="lede">What we built, learned or discovered at our independent creative technology studio, told less seriously than it deserves. About once a week, one page at most.</p>
     <form id="newsletter-form" method="post" action="/api/newsletter/subscribe">
       <label for="newsletter-email">Email address</label>
       <input id="newsletter-email" name="email" type="email" autocomplete="email" maxlength="254" aria-describedby="newsletter-privacy" required />

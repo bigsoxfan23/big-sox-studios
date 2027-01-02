@@ -9,7 +9,7 @@ const statuses=[...new Set(projects.map(p=>p.data.status))].sort();
 <BaseLayout title={seo.projects.title} description={seo.projects.description}>
 <section class="projects-intro container">
   <p class="eyebrow">What I'm working on</p><h1>Projects</h1>
-  <p class="lede">A working shelf of builds, experiments, systems, and ideas. Some are polished, some are still moving, and all are here because there is something worth exploring.</p>
+  <p class="lede">Software, games, AI tools and smart-home experiments built to solve everyday problems or simply learn something new. Browse what each project does, why it exists and its current status.</p>
 </section>
 <section class="project-browser container" aria-labelledby="browse-title">
   <div class="browser-heading"><div><p class="eyebrow">Studio index</p><h2 id="browse-title">Browse the work</h2></div><p class="result-total" aria-live="polite"><strong id="result-count">{projects.length}</strong><span>projects</span></p></div>

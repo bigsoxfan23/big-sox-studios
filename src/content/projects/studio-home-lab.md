@@ -3,7 +3,7 @@ title: "Studio Home Lab"
 slug: "studio-home-lab"
 category: "Infrastructure"
 status: "Active"
-summary: "A self-hosted environment powering personal media, game servers, monitoring, backups, and experiments in AI-assisted operations."
+summary: "A personal technology workshop for shared media, game servers, backups and experiments with AI-assisted automation."
 heroMedia:
   src: "/projects/placeholders/server.svg"
   alt: "Abstract server rack illustration representing the Studio Home Lab"

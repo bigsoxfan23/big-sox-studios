@@ -3,7 +3,7 @@ title: "Big Sox Studios Website"
 slug: "big-sox-studios-website"
 category: "Web"
 status: "In Progress"
-summary: "The site you are looking at: a public home for projects, experiments, Austin favorites, AI systems, and ideas worth sharing."
+summary: "The home of Big Sox Studios: a place to explore what we build, meet our AI assistants, discover Austin recommendations and follow our experiments."
 heroMedia:
   src: "/projects/placeholders/website.svg"
   alt: "Abstract browser layout illustration representing the Big Sox Studios website"

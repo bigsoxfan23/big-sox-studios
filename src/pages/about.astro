@@ -14,6 +14,7 @@ const leadership = [employeeMap.greg, employeeMap.socket];
     <h1 id="about-title">{about.title}</h1>
     <p class="hero-intro">{about.intro}</p>
     <p class="hero-note">{about.note}</p>
+    <a class="story-link" href="/our-story/">Read the Big Sox story →</a>
   </section>
 
   <section class="directory-section container" aria-labelledby="directory-title">
@@ -22,7 +23,7 @@ const leadership = [employeeMap.greg, employeeMap.socket];
         <p class="eyebrow">Employee directory</p>
         <h2 id="directory-title">Meet the tiny team.</h2>
       </div>
-      <p>Six studio credentials, zero cubicles. Portraits are being added as the team provides them; any remaining placeholders can be swapped without redesigning the cards.</p>
+      <p>Greg and Sarah are the humans behind the studio. Our named AI assistants have real responsibilities and fictional character portraits.</p>
     </div>
 
     <div class="badge-grid">
@@ -43,7 +44,7 @@ const leadership = [employeeMap.greg, employeeMap.socket];
         <p class="eyebrow">Company structure</p>
         <h2 id="org-title">Small studio. Real org chart.</h2>
       </div>
-      <p>Big Sox Studios is intentionally tiny: one owner, named human and AI employees, development tools, and four divisions with clear jobs to do.</p>
+      <p>We use a playful company structure to organize real personal projects. The four divisions describe areas of work, not a large commercial business.</p>
     </div>
 
     <div class="org-chart" aria-label="Big Sox Studios organizational structure">
@@ -114,6 +115,7 @@ const leadership = [employeeMap.greg, employeeMap.socket];
 </BaseLayout>
 
 <style>
+.story-link{display:inline-block;margin-top:1.2rem;font-weight:800;text-underline-offset:.25rem}
 .about-hero{padding-block:clamp(3rem,8vw,7rem) clamp(4rem,10vw,8rem);max-width:78rem}
 .about-hero h1{margin:.45rem 0 1.5rem;font-size:clamp(5rem,14vw,11rem);line-height:.78;letter-spacing:-.075em}
 .hero-intro{max-width:57rem;margin:0;font-family:var(--font-display);font-size:clamp(1.6rem,3.4vw,2.75rem);line-height:1.12}
