@@ -5,13 +5,13 @@
   "private": true,
   "scripts": {
     "dev": "astro dev",
-    "build": "astro check && astro build",
+    "build": "astro check && astro build && node scripts/check-built-names.mjs",
     "preview": "astro preview",
     "check": "astro check",
     "lint": "eslint .",
     "validate": "npm run lint && npm run build",
     "test:membership": "node --test --experimental-test-isolation=none tests/membership-*.test.mjs",
-    "test:public": "node --test --experimental-test-isolation=none tests/public-sign-in.test.mjs tests/build-dependencies.test.mjs",
+    "test:public": "node --test --experimental-test-isolation=none tests/public-sign-in.test.mjs tests/build-dependencies.test.mjs tests/built-names.test.mjs",
     "test:notify": "node --test --experimental-test-isolation=none membership-notify/test/*.test.mjs",
     "test:newsletter": "node --test --experimental-test-isolation=none newsletter/test/*.test.mjs"
   },
