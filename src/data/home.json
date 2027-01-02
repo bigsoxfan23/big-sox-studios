@@ -1,43 +1,43 @@
 {
-  "eyebrow": "Independent digital workshop",
+  "eyebrow": "Independent creative technology studio · Austin, Texas",
   "brandLine1": "BIG SOX",
   "brandLine2": "STUDIOS",
   "statement": "A small studio for big ideas.",
-  "lede": "Projects, experiments, and useful ideas across AI, travel, tech, and everyday life.",
-  "exploreLink": "See what’s inside",
+  "lede": "Big Sox Studios is an independent passion project for software, games, AI tools and smart-home technology. Real projects, built for curiosity and everyday life.",
+  "exploreLink": "Explore our projects",
   "tour": {
     "button": "Tour the office",
-    "title": "The office is open",
-    "copy": "Wander our entirely fictional headquarters in 3D. Meet the staff, pet the dogs, and help us find ten missing socks. Please don’t press the red button.",
-    "action": "Take the tour"
+    "title": "Visit our fictional headquarters",
+    "copy": "The real projects have a make-believe office. Explore it in 3D, meet the sock characters, pet the dogs and see if you can find the missing socks.",
+    "action": "Tour the office — explore the fictional Big Sox Studios headquarters"
   },
-  "exploreEyebrow": "Four doors, one studio",
-  "exploreTitle": "Explore Big Sox",
-  "exploreIntro": "Pick a direction. Everything here starts with curiosity and gets built in public when it’s ready.",
+  "exploreEyebrow": "What we do",
+  "exploreTitle": "A little bit of everything, for a reason.",
+  "exploreIntro": "We make useful things, experiment with new ideas, share what we learn and leave room for a little fun.",
   "gateways": {
     "projects": {
       "title": "Projects",
-      "kicker": "Builds & experiments",
-      "copy": "Things I’m making, testing, learning, and occasionally turning into something useful.",
-      "action": "Browse the shelf"
+      "kicker": "Software, games & useful tools",
+      "copy": "From companion apps and games to smart-home experiments: see what we’re building, why, and how far each project has come.",
+      "action": "Browse projects"
     },
     "agents": {
       "title": "AI Agents",
-      "kicker": "Meet the team",
-      "copy": "Profiles of Otto, Porter, and Trace: what each one does, where the guardrails are, and how they work together.",
+      "kicker": "Real AI assistants",
+      "copy": "Meet Otto, Porter and Trace: named AI systems that help with servers and smart-home technology, represented by playful sock characters.",
       "action": "Meet the agents"
     },
     "austin": {
       "title": "Austin Favorites",
-      "kicker": "Curated by Greg & Sarah",
-      "copy": "The places, meals, and local finds we’d actually tell a friend to try. We’re still writing up the list.",
+      "kicker": "Local finds, personally curated",
+      "copy": "Our personal guide to places, meals and local finds worth sharing with friends. We’re still putting the list together.",
       "action": "See what’s coming"
     },
     "about": {
       "title": "About",
-      "kicker": "Behind the studio",
-      "copy": "Who’s behind the studio, what it’s for, and an org chart with a Chief Sock Officer.",
-      "action": "Meet the tiny team"
+      "kicker": "The people & the personality",
+      "copy": "Meet the people and AI characters behind the studio. Discover how real work and a fictional corporate universe fit together.",
+      "action": "Meet the team"
     }
   },
   "updatesEyebrow": "Around the studio",
@@ -45,10 +45,10 @@
   "updatesLink": "All studio updates",
   "membersEyebrow": "Invite only · Requests open",
   "membersTitle": "There’s a members side, too.",
-  "membersCopy": "A private corner for friends and family, with shared media now and game nights planned. Greg reads every request himself.",
+  "membersCopy": "A private corner for friends and family, with shared media now and game nights planned. The studio owner personally reviews requests. It is not a commercial membership service.",
   "membersLink": "How membership works",
-  "newsletterEyebrow": "Studio notes",
-  "newsletterTitle": "Worth sending.\nNot just sending.",
-  "newsletterCopy": "An occasional dispatch when there’s a project, find, experiment, or idea worth sharing. Short, by email, on no set schedule. No content treadmill. Sign-ups aren’t open yet.",
+  "newsletterEyebrow": "The Sock Drawer",
+  "newsletterTitle": "Studio news.\nSock humor.",
+  "newsletterCopy": "The Sock Drawer is our short, playful newsletter about the things we build, learn and share. Sign-ups aren’t open yet.",
   "newsletterButton": "About the newsletter"
 }

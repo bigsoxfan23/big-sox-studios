@@ -1,0 +1,83 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import company from '../data/company.json';
+const descriptions = new Map([
+  ['socket', 'Our mascot and named AI studio assistant. Socket helps organize projects, review work and support creative development.'],
+  ['otto', 'A real AI agent that helps keep computers, servers and digital services running.'],
+  ['porter', 'A real AI agent that helps turn everyday smart-home ideas into working automations.'],
+  ['trace', 'An AI agent for noticing when smart-home devices and systems are not working properly.']
+]);
+const characters = company.employees.filter(e => descriptions.has(e.id)).map(e => ({
+  ...e, description: descriptions.get(e.id),
+  statusLabel: e.status === 'ONBOARDING' ? 'Onboarding · In development' : e.status === 'ACTIVE' ? 'Active' : e.status
+}));
+
+---
+<BaseLayout title="Our Story" description="From a childhood Xbox username to an independent creative technology studio: discover the origin of Big Sox Studios and the real work behind its sock characters.">
+  <section class="story-hero container" aria-labelledby="story-title">
+    <div>
+      <p class="eyebrow">The Big Sox story</p>
+      <h1 id="story-title">So… what’s with all the socks?</h1>
+      <p class="intro">A childhood Xbox username grew into a name for a creative technology studio in Austin, Texas. Today it is a home for the things we love to build, learn and share.</p>
+      <p class="lede">Real technology. A fictional office. A very serious commitment to not taking ourselves too seriously.</p>
+    </div>
+    <div class="hero-art"><img src="/brand/mascot/sock-corgi-wave.webp" alt="Socket, the orange-striped sock corgi mascot, waving" width="1024" height="1024"/></div>
+  </section>
+  <section class="container origin" aria-labelledby="origin-title">
+    <div class="origin-mark"><strong>bigsoxfan</strong><span>The childhood Xbox username</span></div>
+    <div class="origin-copy">
+      <h2 id="origin-title">From player name to passion project.</h2>
+      <p>It all started with a first Xbox account and a love for the Boston Red Sox. The childhood username <strong>bigsoxfan</strong> stuck, and eventually inspired the name Big Sox Studios. The Red Sox fandom continues to this day.</p>
+      <p>Today the name connects a lifelong interest with a place to make things, whether that means a new app, a game, an AI assistant or a small experiment at home. Big Sox Studios is an independent personal project, not affiliated with the Boston Red Sox or Xbox.</p>
+    </div>
+  </section>
+  <section class="container reality" aria-labelledby="reality-title">
+    <h2 id="reality-title">Two sides of the same studio.</h2>
+    <div class="reality-grid">
+      <article><p class="eyebrow">The work</p><h3>Real things we make.</h3><p>Software, games, AI tools, smart-home technology and personal experiments. The studio is founder-led, with a personal guide to Austin favorites alongside its technical projects. We learn by building and share the parts worth sharing.</p><a href="/projects">Explore the projects →</a></article>
+      <article><p class="eyebrow">The universe</p><h3>A make-believe office.</h3><p>Sock characters, employee badges, a fictional headquarters and a slightly over-the-top company structure give the work personality. The joke is the packaging, not the technology.</p><a href="/officetour/">Visit the fictional office →</a></article>
+    </div>
+  </section>
+  <section class="container people" aria-labelledby="people-title">
+    <div class="section-intro"><h2 id="people-title">Meet the socks.</h2><p>These characters represent real AI assistants with specific roles. They are software, not physical robots or human employees.</p></div>
+    <div class="character-grid">
+      {characters.map(c => <article class="character"><img src={c.photo} alt={`Fictional portrait of ${c.name}`} width="240" height="240" loading="lazy"/><div><span class="status">{c.statusLabel}</span><h3>{c.name}</h3><p class="role">{c.title}</p><p>{c.description}</p></div></article>)}
+    </div>
+    <p class="related"><a href="/ai-agents">Explore the AI agents in detail →</a> <a href="/about">Meet the whole team →</a></p>
+  </section>
+  <section class="container why" aria-labelledby="why-title">
+    <div><h2 id="why-title">Why run it like a company?</h2><p>Because a little structure makes a big collection of hobbies easier to organize. Giving projects ownership, documenting experiments and learning how real systems operate is part of the fun. The studio owner remains the final decision-maker.</p></div>
+    <div><h2>What we care about.</h2><p>Curiosity, practical ideas, creativity, a sense of humor and the freedom to make something simply because it interests us. We take the work seriously, not ourselves.</p><p><a href="/projects">See what we’re building →</a></p></div>
+  </section>
+</BaseLayout>
+<style>
+.story-hero{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,.7fr);align-items:center;gap:clamp(1rem,5vw,5rem);padding-block:clamp(2.5rem,7vw,6rem)}
+.story-hero h1{font-size:clamp(3rem,8vw,7.5rem);line-height:.9;letter-spacing:-.06em;margin:.5rem 0 1.25rem;max-width:13ch}
+.intro{font-family:var(--font-display);font-size:clamp(1.3rem,2.6vw,2rem);line-height:1.3;margin:0;max-width:36ch}
+.story-hero .lede{font-size:1rem;margin:1rem 0 0;max-width:38rem}
+.hero-art{display:grid;place-items:center;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:1rem;aspect-ratio:1}
+.hero-art img{width:100%;height:auto;max-width:24rem;filter:drop-shadow(0 15px 18px #0002)}
+.origin{display:grid;grid-template-columns:minmax(0,.45fr) minmax(0,1.55fr);gap:clamp(1.5rem,4vw,3rem);align-items:center;padding-block:2rem 4rem;border-top:1px solid var(--border)}
+.origin-mark{display:inline-flex;flex-direction:column;gap:.3rem;justify-self:start;align-self:center;width:fit-content;max-width:100%;padding:.9rem 1.25rem;background:var(--surface);color:var(--text);border:1px solid var(--border);border-left:4px solid var(--accent);border-radius:var(--radius-md);min-width:0}
+.origin-mark strong{font-size:clamp(1.5rem,3.3vw,2.25rem);letter-spacing:-.04em;overflow-wrap:anywhere;line-height:1.15}
+.origin-mark>span:last-child{font-size:.85rem;color:var(--muted)}
+h2{font-size:clamp(2rem,4.8vw,4rem);line-height:1.03;letter-spacing:-.045em;margin:0 0 1rem}
+h3{font-size:clamp(1.5rem,2.8vw,2.3rem);line-height:1.1;margin:.5rem 0}
+.origin-copy p,.reality p:not(.eyebrow),.people p,.why p{color:var(--muted);line-height:1.65}
+.reality,.people,.why{padding-block:clamp(2.5rem,6vw,5rem);border-top:1px solid var(--border)}
+.reality-grid,.character-grid,.why{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem}
+.reality-grid article,.character{border:1px solid var(--border);border-radius:var(--radius-lg);background:var(--surface);padding:clamp(1.2rem,3vw,2rem)}
+.reality-grid article:nth-child(2){background:color-mix(in srgb,var(--accent-soft) 12%,var(--surface))}
+.reality-grid a,.related a,.why a{font-weight:800;text-underline-offset:.25rem;line-height:1.6}
+.section-intro{max-width:55rem;margin-bottom:1.5rem}
+.character{display:grid;grid-template-columns:minmax(5rem,.45fr) minmax(0,1fr);gap:1rem;align-items:start}
+.character img{width:100%;height:auto;aspect-ratio:1;object-fit:cover;border-radius:var(--radius-md)}
+.character h3{margin:.35rem 0 .2rem}
+.character p{margin:.5rem 0 0;font-size:.92rem}
+.character .role{font-weight:800;color:var(--text);margin:0}
+.status{font-size:.76rem;color:var(--muted);font-weight:750}
+.related{display:flex;gap:1rem 2rem;flex-wrap:wrap;margin-top:1.5rem}
+.why{gap:clamp(1.5rem,5vw,4rem)}
+@media(max-width:55rem){.story-hero,.origin,.reality-grid,.character-grid,.why{grid-template-columns:minmax(0,1fr)}.hero-art{width:min(100%,20rem);justify-self:center}.story-hero h1{max-width:none}.character{grid-template-columns:minmax(5rem,8rem) minmax(0,1fr)}}
+@media(max-width:24rem){.character{grid-template-columns:1fr}.character img{max-width:8rem}}
+</style>

@@ -3,7 +3,7 @@ title: "OTTO / AI Operations"
 slug: "otto-ai-operations"
 category: "AI Systems"
 status: "Active"
-summary: "A bounded AI operations project exploring how an assistant can observe systems, reason about issues, and support carefully controlled maintenance."
+summary: "Meet Otto, the AI assistant that helps Greg keep computers, servers and digital services running through controlled checks and maintenance."
 heroMedia:
   src: "/projects/placeholders/otto.svg"
   alt: "Abstract operations console illustration representing OTTO"

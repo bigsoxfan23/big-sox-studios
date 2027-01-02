@@ -3,7 +3,7 @@ title: "Multi-AI Council"
 slug: "multi-ai-council"
 category: "AI Systems"
 status: "Active"
-summary: "A multi-provider deliberation system that brings several AI perspectives together for structured decisions and research."
+summary: "An experiment in bringing several AI assistants together to consider the same question from different perspectives and help Greg make better-informed decisions."
 heroMedia:
   src: "/projects/placeholders/council.svg"
   alt: "Abstract roundtable illustration representing the Multi-AI Council"

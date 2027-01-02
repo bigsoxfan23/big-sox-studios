@@ -11,7 +11,7 @@ const text = (html) => html.replace(/<img\b[^>]*alt="([^"]*)"[^>]*>/g, '$1').rep
 const links = (html) => [...html.matchAll(/<a\b[^>]*href="([^"]*)"[^>]*>([\s\S]*?)<\/a>/g)]
   .map(([, href, label]) => [text(label), href]);
 const primary = [
-  ['Office Tour', '/officetour/'], ['Projects', '/projects'], ['AI Agents', '/ai-agents'],
+  ['Projects', '/projects'], ['AI Agents', '/ai-agents'], ['Our Story', '/our-story/'], ['Office Tour', '/officetour/'],
   ['Austin Favorites', '/austin-favorites'], ['About', '/about'], ['Newsletter', '/newsletter'],
 ];
 
@@ -72,8 +72,9 @@ test('office tour: ships whole, links home, and is easy to find from the homepag
   for (const file of files) await readFile(new URL(`officetour/${file}`, dist));
   assert.doesNotMatch(tour + parts.join(''), /\bfetch\(|XMLHttpRequest|WebSocket/, 'The tour is pretend and talks to nothing');
   const main = (await readFile(new URL('index.html', dist), 'utf8')).match(/<main\b[\s\S]*<\/main>/)[0];
-  assert.equal(main.split('href="/officetour/"').length - 1, 2, 'Hero button and banner');
-  assert.ok(main.indexOf('class="tour ') < main.indexOf('id="explore"'), 'Banner sits above the four doors');
+  assert.equal(main.split('href="/officetour/"').length - 1, 1, 'One dedicated tour banner');
+  assert.ok(main.indexOf('class="tour ') > main.indexOf('id="explore"'), 'Tour follows the studio introduction and project gateways');
+  assert.match(main, /href="\/our-story\/"/);
 });
 
 test('homepage: public work comes first, and unfinished pages do not promise more than they have', async () => {
@@ -85,4 +86,18 @@ test('homepage: public work comes first, and unfinished pages do not promise mor
   for (const route of ['newsletter', 'austin-favorites']) {
     assert.doesNotMatch(await readFile(new URL(`../dist/${route}/index.html`, import.meta.url), 'utf8'), /Foundation|implementation batch/);
   }
+});
+
+test('story introduces the name, real work and fictional universe without changing access', async () => {
+  const story = await readFile(new URL('../dist/our-story/index.html', import.meta.url), 'utf8');
+  const main = story.match(/<main\b[\s\S]*<\/main>/)[0];
+  assert.match(main, /bigsoxfan/);
+  assert.match(main, /Boston Red Sox/);
+  assert.match(main, /first Xbox/);
+  assert.match(main, /not affiliated/);
+  assert.match(main, /Real things we make/);
+  assert.match(main, /make-believe office/);
+  for (const name of ['Socket', 'Otto', 'Porter', 'Trace']) assert.match(main, new RegExp(name));
+  assert.match(main, /In development/);
+  assert.doesNotMatch(main, /<(?:form|input|iframe)\b/);
 });

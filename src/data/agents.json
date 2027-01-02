@@ -1,8 +1,8 @@
 {
   "eyebrow": "AI Agents",
   "title": "The Operations Floor",
-  "intro": "Big Sox Studios has a small crew of purpose-built AI agents handling infrastructure and smart-home work. They have defined jobs, limited permissions, and considerably more documentation than most fictional robots.",
-  "definition": "These aren't generic chatbots with employee names pasted on them. Big Sox Studios agents are persistent, purpose-built workers with defined identities, jobs, tools, permissions, operational boundaries, and continuing responsibilities.",
+  "intro": "Meet the real AI assistants behind Big Sox Studios. Otto helps keep computers and services running, Porter builds smart-home automations, and Trace is being developed to spot problems. Their sock characters are fictional representations of software with distinct jobs and limited permissions.",
+  "definition": "An AI agent is software with a defined job, tools and boundaries that can perform specific tasks, rather than just answer questions. Our named agents have continuing responsibilities and distinct permissions. The sock portraits are their characters, not physical robots.",
   "toolingNote": "ChatGPT, Work, Codex, and other AI platforms help build and operate Big Sox Studios, but they are tools and collaborators—not employees.",
   "agents": {
     "otto": {
